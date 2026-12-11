@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "_note": "路径全部相对 project_root；toolchain 段是机器本地缓存，由 `wi_studio.py --discover` 补齐，换机重跑即可。",
+  "project_root": ".",
+  "assets": {
+    "donor_infantry": "assets/单位/联盟/联盟步兵/方块人_联盟步兵.glb",
+    "donor_barracks": "assets/建筑/联盟/兵营/兵营.glb",
+    "donor_gnoll_war": "assets/单位/野怪/豺狼人/豺狼人战士/豺狼人战士.glb",
+    "donor_gnoll_scout": "assets/单位/野怪/豺狼人/豺狼人斥候/豺狼人斥候.glb",
+    "donor_knight": "assets/单位/联盟/骑士/骑士.glb"
+  },
+  "benchmarks": {
+    "unit": "assets/单位/联盟/联盟步兵/方块人_联盟步兵.glb",
+    "building": "assets/建筑/联盟/兵营/兵营.glb"
+  },
+  "outputs": {
+    "temp_qc": "_temp_qc",
+    "renders": "_temp_qc/_renders"
+  },
+  "toolchain": {
+    "blender_mode": "cli",
+    "blender_exe": "D:\\360安全浏览器下载\\blender.exe",
+    "blender_version": "Blender 5.2.2 LTS",
+    "bridge_port": 9876,
+    "bridge_script": "build/bl_act.py",
+    "system_python": "C:\\Users\\箭竹\\.workbuddy\\binaries\\python\\versions\\3.13.12\\python.exe",
+    "has_pillow": true,
+    "has_numpy": true
+  },
+  "render": {
+    "engine": "BLENDER_EEVEE",
+    "icon_px": 512,
+    "icon_out_px": 256,
+    "taa_samples": 64,
+    "panel_w": 400,
+    "panel_h": 444,
+    "sheet_w": 1600,
+    "sheet_h": 480
+  }
+}

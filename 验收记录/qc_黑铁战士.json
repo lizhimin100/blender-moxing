@@ -1,0 +1,220 @@
+{
+  "tool": "wi_qc_validator",
+  "version": 2,
+  "spec": "WI_STAGE1B_TRANSPARENT_ICON_AND_QC_CALIBRATION_V3",
+  "blender": "5.2.2 LTS",
+  "at": "2026-12-08T18:50:32",
+  "glb": "D:\\测试一\\敌人\\黑铁\\模型\\黑铁战士.glb",
+  "kind": "unit",
+  "faction": "blackiron",
+  "soft_budget": false,
+  "strict": false,
+  "inject": null,
+  "result": "PASS",
+  "metrics": {
+    "tris": 2988,
+    "budget": 3800,
+    "size": [
+      1.232,
+      0.628,
+      1.682
+    ],
+    "min_z": 0.0005,
+    "center_foot": [
+      -0.012,
+      0.031
+    ],
+    "bones": 25,
+    "anims": 12,
+    "team_pct": 12.7,
+    "blended": 0,
+    "islands": 1,
+    "max_island_gap": 0.0,
+    "injected": null
+  },
+  "checks": [
+    {
+      "id": "TRI_BUDGET",
+      "status": "PASS",
+      "line": "tris 2988 / 上限 3800 · 79%",
+      "advisory": false,
+      "data": {
+        "tris": 2988,
+        "budget": 3800,
+        "ratio": 0.786,
+        "junk": [
+          "Icosphere"
+        ],
+        "soft": false,
+        "injected": false
+      }
+    },
+    {
+      "id": "ORIGIN_GROUND",
+      "status": "PASS",
+      "line": "min_z=0.000 · 脚底中心 (-0.012, 0.031)",
+      "advisory": false,
+      "data": {
+        "min_z": 0.0005,
+        "center_bbox": [
+          -0.0125,
+          0.0314
+        ],
+        "center_foot": [
+          -0.0125,
+          0.0314
+        ],
+        "limit": {
+          "min_z": [
+            -0.02,
+            0.02
+          ],
+          "center": 0.25
+        },
+        "injected": false
+      }
+    },
+    {
+      "id": "SCALE_CLEAN",
+      "status": "PASS",
+      "line": "1 个网格 + 骨架 scale 都是 1",
+      "advisory": false,
+      "data": {
+        "objects": 1
+      }
+    },
+    {
+      "id": "MATERIAL_CONTRACT",
+      "status": "PASS",
+      "line": "槽 team/team_trim/主体/自发光 · 队伍色 12.7%（team 9.2% + trim 3.5%）",
+      "advisory": false,
+      "data": {
+        "slots": [
+          "team",
+          "team_trim",
+          "主体",
+          "自发光"
+        ],
+        "team_area": 0.1272,
+        "team_area_pct": 12.7,
+        "team_only_pct": 9.2,
+        "trim_pct": 3.5,
+        "hard_band": [
+          5.0,
+          22.0
+        ],
+        "sweet_band": [
+          10.0,
+          18.0
+        ],
+        "exempt": false,
+        "injected": false
+      }
+    },
+    {
+      "id": "RIG_AND_SKIN",
+      "status": "PASS",
+      "line": "骨骼 25 · 刚性蒙皮 0 混杂（6120 顶点全单骨）",
+      "advisory": false,
+      "data": {
+        "bones": 25,
+        "expect": [
+          25,
+          25
+        ],
+        "blended": 0,
+        "worst_influences": 0,
+        "bone_names": [
+          "root",
+          "hips",
+          "spine",
+          "chest",
+          "neck",
+          "head",
+          "shield",
+          "shoulder_L",
+          "upperarm_L",
+          "forearm_L",
+          "hand_L",
+          "weapon_L",
+          "shoulder_R",
+          "upperarm_R",
+          "forearm_R",
+          "hand_R",
+          "weapon_R",
+          "thigh_L",
+          "shin_L",
+          "foot_L",
+          "toe_L",
+          "thigh_R",
+          "shin_R",
+          "foot_R",
+          "toe_R"
+        ]
+      }
+    },
+    {
+      "id": "NO_FLOATING_ISLANDS",
+      "status": "PASS",
+      "line": "1 个空间连通块 · 最远孤立块 0.000 m · 无相机/灯",
+      "advisory": false,
+      "data": {
+        "cameras": 0,
+        "lights": 0,
+        "clusters": 1,
+        "max_gap": 0.0,
+        "islands": [],
+        "import_junk": [
+          "Icosphere"
+        ]
+      }
+    },
+    {
+      "id": "STYLE_CLEAN",
+      "status": "PASS",
+      "line": "0 SUBSURF · 2988 个面全部平面着色",
+      "advisory": false,
+      "data": {
+        "subsurf": [],
+        "smooth_faces": 0,
+        "faces": 2988
+      }
+    },
+    {
+      "id": "SPEC_COUNTS",
+      "status": "PASS",
+      "line": "骨 25 / 动作 12（unit_mc 精确匹配）",
+      "advisory": false,
+      "data": {
+        "category": "unit_mc",
+        "bones": 25,
+        "anims": 12,
+        "expect_bones": [
+          25,
+          25
+        ],
+        "expect_anims": [
+          12,
+          12
+        ]
+      }
+    },
+    {
+      "id": "SHIELD_UPRIGHT",
+      "status": "PASS",
+      "line": "盾面法线 (-0.66, 0.74, 0.11) · Z=+0.110 > -0.25",
+      "advisory": false,
+      "data": {
+        "has_shield": true,
+        "normal": [
+          -0.6616,
+          0.7417,
+          0.1103
+        ],
+        "normal_z": 0.1103,
+        "limit": -0.25
+      }
+    }
+  ],
+  "sheet": "D:\\测试一\\_temp_qc\\qc_黑铁战士.png"
+}

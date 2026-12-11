@@ -1,0 +1,219 @@
+{
+  "tool": "wi_qc_validator",
+  "version": 2,
+  "spec": "WI_STAGE1B_TRANSPARENT_ICON_AND_QC_CALIBRATION_V3",
+  "blender": "5.2.2 LTS",
+  "at": "2026-12-08T18:49:52",
+  "glb": "D:\\测试一\\玩家\\联盟\\模型\\民兵.glb",
+  "kind": "unit",
+  "faction": "alliance",
+  "soft_budget": false,
+  "strict": false,
+  "inject": null,
+  "result": "PASS",
+  "metrics": {
+    "tris": 2228,
+    "budget": 3800,
+    "size": [
+      1.198,
+      0.617,
+      1.72
+    ],
+    "min_z": 0.0005,
+    "center_foot": [
+      -0.059,
+      0.067
+    ],
+    "bones": 25,
+    "anims": 12,
+    "team_pct": 14.4,
+    "blended": 0,
+    "islands": 1,
+    "max_island_gap": 0.0,
+    "injected": null
+  },
+  "checks": [
+    {
+      "id": "TRI_BUDGET",
+      "status": "PASS",
+      "line": "tris 2228 / 上限 3800 · 59%",
+      "advisory": false,
+      "data": {
+        "tris": 2228,
+        "budget": 3800,
+        "ratio": 0.586,
+        "junk": [
+          "Icosphere"
+        ],
+        "soft": false,
+        "injected": false
+      }
+    },
+    {
+      "id": "ORIGIN_GROUND",
+      "status": "PASS",
+      "line": "min_z=0.000 · 脚底中心 (-0.059, 0.067)",
+      "advisory": false,
+      "data": {
+        "min_z": 0.0005,
+        "center_bbox": [
+          -0.0586,
+          0.0667
+        ],
+        "center_foot": [
+          -0.0586,
+          0.0667
+        ],
+        "limit": {
+          "min_z": [
+            -0.02,
+            0.02
+          ],
+          "center": 0.25
+        },
+        "injected": false
+      }
+    },
+    {
+      "id": "SCALE_CLEAN",
+      "status": "PASS",
+      "line": "1 个网格 + 骨架 scale 都是 1",
+      "advisory": false,
+      "data": {
+        "objects": 1
+      }
+    },
+    {
+      "id": "MATERIAL_CONTRACT",
+      "status": "PASS",
+      "line": "槽 team/team_trim/主体 · 队伍色 14.4%（team 11.2% + trim 3.2%）",
+      "advisory": false,
+      "data": {
+        "slots": [
+          "team",
+          "team_trim",
+          "主体"
+        ],
+        "team_area": 0.1443,
+        "team_area_pct": 14.4,
+        "team_only_pct": 11.2,
+        "trim_pct": 3.2,
+        "hard_band": [
+          5.0,
+          22.0
+        ],
+        "sweet_band": [
+          10.0,
+          18.0
+        ],
+        "exempt": false,
+        "injected": false
+      }
+    },
+    {
+      "id": "RIG_AND_SKIN",
+      "status": "PASS",
+      "line": "骨骼 25 · 刚性蒙皮 0 混杂（4476 顶点全单骨）",
+      "advisory": false,
+      "data": {
+        "bones": 25,
+        "expect": [
+          25,
+          25
+        ],
+        "blended": 0,
+        "worst_influences": 0,
+        "bone_names": [
+          "root",
+          "hips",
+          "spine",
+          "chest",
+          "neck",
+          "head",
+          "shield",
+          "shoulder_L",
+          "upperarm_L",
+          "forearm_L",
+          "hand_L",
+          "weapon_L",
+          "shoulder_R",
+          "upperarm_R",
+          "forearm_R",
+          "hand_R",
+          "weapon_R",
+          "thigh_L",
+          "shin_L",
+          "foot_L",
+          "toe_L",
+          "thigh_R",
+          "shin_R",
+          "foot_R",
+          "toe_R"
+        ]
+      }
+    },
+    {
+      "id": "NO_FLOATING_ISLANDS",
+      "status": "PASS",
+      "line": "1 个空间连通块 · 最远孤立块 0.000 m · 无相机/灯",
+      "advisory": false,
+      "data": {
+        "cameras": 0,
+        "lights": 0,
+        "clusters": 1,
+        "max_gap": 0.0,
+        "islands": [],
+        "import_junk": [
+          "Icosphere"
+        ]
+      }
+    },
+    {
+      "id": "STYLE_CLEAN",
+      "status": "PASS",
+      "line": "0 SUBSURF · 2228 个面全部平面着色",
+      "advisory": false,
+      "data": {
+        "subsurf": [],
+        "smooth_faces": 0,
+        "faces": 2228
+      }
+    },
+    {
+      "id": "SPEC_COUNTS",
+      "status": "PASS",
+      "line": "骨 25 / 动作 12（unit_mc 精确匹配）",
+      "advisory": false,
+      "data": {
+        "category": "unit_mc",
+        "bones": 25,
+        "anims": 12,
+        "expect_bones": [
+          25,
+          25
+        ],
+        "expect_anims": [
+          12,
+          12
+        ]
+      }
+    },
+    {
+      "id": "SHIELD_UPRIGHT",
+      "status": "PASS",
+      "line": "盾面法线 (-0.65, 0.75, 0.10) · Z=+0.100 > -0.25",
+      "advisory": false,
+      "data": {
+        "has_shield": true,
+        "normal": [
+          -0.6516,
+          0.7519,
+          0.1003
+        ],
+        "normal_z": 0.1003,
+        "limit": -0.25
+      }
+    }
+  ],
+  "sheet": "D:\\测试一\\_temp_qc\\qc_民兵.png"
+}

@@ -1,0 +1,156 @@
+{
+  "asset": "民兵",
+  "glb": "D:\\测试一\\玩家\\联盟\\模型\\民兵.glb",
+  "metrics": {
+    "tris": 2228,
+    "team_pct": 14.42642917183987,
+    "team_only_pct": 11.244645324664603,
+    "trim_pct": 3.1817838471752657,
+    "area_total": 12.155979423084226,
+    "slots": [
+      "team",
+      "team_trim",
+      "主体"
+    ],
+    "dims": [
+      1.1977017521858215,
+      0.6174772679805756,
+      1.7195000313222408
+    ],
+    "min_z": 0.0004999972879886627,
+    "max_z": 1.7200000286102295,
+    "center_xy": [
+      -0.0585915744304657,
+      0.06672792136669159
+    ],
+    "body_h": 1.7195000313222408,
+    "shield_normal": [
+      -0.6516,
+      0.7519,
+      0.1003
+    ],
+    "weapon_len": null
+  },
+  "style": {
+    "subsurf": [],
+    "smooth_faces": 0,
+    "faces": 1196
+  },
+  "parts": [
+    {
+      "bone": "hips",
+      "obj": "part_hips",
+      "tris": 148
+    },
+    {
+      "bone": "spine",
+      "obj": "part_spine",
+      "tris": 24
+    },
+    {
+      "bone": "chest",
+      "obj": "part_chest",
+      "tris": 76
+    },
+    {
+      "bone": "neck",
+      "obj": "part_neck",
+      "tris": 12
+    },
+    {
+      "bone": "head",
+      "obj": "part_head",
+      "tris": 256
+    },
+    {
+      "bone": "shoulder_L",
+      "obj": "part_shoulder_L",
+      "tris": 44
+    },
+    {
+      "bone": "shoulder_R",
+      "obj": "part_shoulder_R",
+      "tris": 44
+    },
+    {
+      "bone": "upperarm_L",
+      "obj": "part_upperarm_L",
+      "tris": 56
+    },
+    {
+      "bone": "upperarm_R",
+      "obj": "part_upperarm_R",
+      "tris": 56
+    },
+    {
+      "bone": "forearm_L",
+      "obj": "part_forearm_L",
+      "tris": 88
+    },
+    {
+      "bone": "forearm_R",
+      "obj": "part_forearm_R",
+      "tris": 88
+    },
+    {
+      "bone": "hand_L",
+      "obj": "part_hand_L",
+      "tris": 44
+    },
+    {
+      "bone": "hand_R",
+      "obj": "part_hand_R",
+      "tris": 44
+    },
+    {
+      "bone": "thigh_L",
+      "obj": "part_thigh_L",
+      "tris": 12
+    },
+    {
+      "bone": "shin_L",
+      "obj": "part_shin_L",
+      "tris": 56
+    },
+    {
+      "bone": "foot_L",
+      "obj": "part_foot_L",
+      "tris": 100
+    },
+    {
+      "bone": "thigh_R",
+      "obj": "part_thigh_R",
+      "tris": 12
+    },
+    {
+      "bone": "shin_R",
+      "obj": "part_shin_R",
+      "tris": 56
+    },
+    {
+      "bone": "foot_R",
+      "obj": "part_foot_R",
+      "tris": 100
+    },
+    {
+      "bone": "head",
+      "obj": "helmet_straw_hat",
+      "tris": 336
+    },
+    {
+      "bone": "chest",
+      "obj": "mantle",
+      "tris": 96
+    },
+    {
+      "bone": "weapon_R",
+      "obj": "weapon_farm_hatchet",
+      "tris": 280
+    },
+    {
+      "bone": "shield",
+      "obj": "shield_wood_round_buckler",
+      "tris": 200
+    }
+  ]
+}

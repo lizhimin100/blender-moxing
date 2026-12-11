@@ -1,0 +1,198 @@
+{
+  "asset": "豺狼人斥候",
+  "glb": "D:\\测试一\\敌人\\豺狼人\\模型\\豺狼人斥候.glb",
+  "metrics": {
+    "tris": 3078,
+    "team_pct": 11.672681536153613,
+    "team_only_pct": 10.912088065020319,
+    "trim_pct": 0.760593471133292,
+    "area_total": 11.473577089347545,
+    "slots": [
+      "team",
+      "team_trim",
+      "主体",
+      "自发光"
+    ],
+    "dims": [
+      1.14455246925354,
+      1.1615671515464783,
+      1.7599999904632568
+    ],
+    "min_z": 0.0,
+    "max_z": 1.7599999904632568,
+    "center_xy": [
+      -0.016927242279052734,
+      -0.03604033589363098
+    ],
+    "body_h": 1.7599999904632568,
+    "scale_k": 0.93917,
+    "head_top_design": 1.886,
+    "bones_n": 27,
+    "anims_n": 5,
+    "eye_hex": "#B8F238",
+    "eye_emit": 2.8,
+    "shield_normal": null,
+    "weapon_lens": {
+      "weapon_R": 0.5542,
+      "weapon_L": 0.5542
+    },
+    "weapon_len": null,
+    "grip": {
+      "weapon_R": 0.0244,
+      "weapon_L": 0.0244
+    }
+  },
+  "style": {
+    "subsurf": [],
+    "smooth_faces": 0,
+    "faces": 1461
+  },
+  "donor": "豺狼人斥候.glb",
+  "parts": [
+    {
+      "bone": "head",
+      "obj": "part_head",
+      "tris": 488
+    },
+    {
+      "bone": "head",
+      "obj": "helmet_scout_hood_patch",
+      "tris": 410
+    },
+    {
+      "bone": "chest",
+      "obj": "part_chest",
+      "tris": 280
+    },
+    {
+      "bone": "hips",
+      "obj": "part_hips",
+      "tris": 268
+    },
+    {
+      "bone": "weapon_R",
+      "obj": "wep_serrated_daggers",
+      "tris": 196
+    },
+    {
+      "bone": "weapon_L",
+      "obj": "wep_serrated_daggers.001",
+      "tris": 196
+    },
+    {
+      "bone": "cape",
+      "obj": "cape_tattered",
+      "tris": 184
+    },
+    {
+      "bone": "hips",
+      "obj": "prop_leather_pouch",
+      "tris": 112
+    },
+    {
+      "bone": "chest",
+      "obj": "prop_leather_pouch.001",
+      "tris": 112
+    },
+    {
+      "bone": "shoulder_L",
+      "obj": "part_shoulder_L",
+      "tris": 80
+    },
+    {
+      "bone": "shoulder_R",
+      "obj": "part_shoulder_R",
+      "tris": 80
+    },
+    {
+      "bone": "toe_L",
+      "obj": "part_toe_L",
+      "tris": 72
+    },
+    {
+      "bone": "toe_R",
+      "obj": "part_toe_R",
+      "tris": 72
+    },
+    {
+      "bone": "neck",
+      "obj": "part_neck",
+      "tris": 48
+    },
+    {
+      "bone": "hand_L",
+      "obj": "part_hand_L",
+      "tris": 48
+    },
+    {
+      "bone": "hand_R",
+      "obj": "part_hand_R",
+      "tris": 48
+    },
+    {
+      "bone": "forearm_L",
+      "obj": "part_forearm_L",
+      "tris": 36
+    },
+    {
+      "bone": "forearm_R",
+      "obj": "part_forearm_R",
+      "tris": 36
+    },
+    {
+      "bone": "foot_L",
+      "obj": "part_foot_L",
+      "tris": 36
+    },
+    {
+      "bone": "foot_R",
+      "obj": "part_foot_R",
+      "tris": 36
+    },
+    {
+      "bone": "tail_01",
+      "obj": "part_tail_01",
+      "tris": 36
+    },
+    {
+      "bone": "tail_02",
+      "obj": "part_tail_02",
+      "tris": 36
+    },
+    {
+      "bone": "spine",
+      "obj": "part_spine",
+      "tris": 24
+    },
+    {
+      "bone": "upperarm_L",
+      "obj": "part_upperarm_L",
+      "tris": 24
+    },
+    {
+      "bone": "upperarm_R",
+      "obj": "part_upperarm_R",
+      "tris": 24
+    },
+    {
+      "bone": "thigh_L",
+      "obj": "part_thigh_L",
+      "tris": 24
+    },
+    {
+      "bone": "shin_L",
+      "obj": "part_shin_L",
+      "tris": 24
+    },
+    {
+      "bone": "thigh_R",
+      "obj": "part_thigh_R",
+      "tris": 24
+    },
+    {
+      "bone": "shin_R",
+      "obj": "part_shin_R",
+      "tris": 24
+    }
+  ]
+}

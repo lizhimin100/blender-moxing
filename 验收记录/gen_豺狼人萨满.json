@@ -1,0 +1,181 @@
+{
+  "asset": "豺狼人萨满",
+  "glb": "D:\\测试一\\敌人\\豺狼人\\模型\\豺狼人萨满.glb",
+  "metrics": {
+    "tris": 2946,
+    "team_pct": 12.586017790686089,
+    "team_only_pct": 10.888088963707665,
+    "trim_pct": 1.6979288269784245,
+    "area_total": 10.234353902271076,
+    "slots": [
+      "team",
+      "team_trim",
+      "主体",
+      "自发光"
+    ],
+    "dims": [
+      1.1827393770217896,
+      1.1785876750946045,
+      2.2283945083618164
+    ],
+    "min_z": 0.0,
+    "max_z": 2.2283945083618164,
+    "center_xy": [
+      0.014573454856872559,
+      -0.028507471084594727
+    ],
+    "body_h": 1.8599998950958252,
+    "scale_k": 0.83424,
+    "head_top_design": 2.094,
+    "bones_n": 26,
+    "anims_n": 6,
+    "eye_hex": "#38F29C",
+    "eye_emit": 3.5,
+    "shield_normal": null,
+    "weapon_lens": {
+      "weapon_R": 2.0212
+    },
+    "weapon_len": 2.0212,
+    "grip": {
+      "weapon_R": 0.0244
+    }
+  },
+  "style": {
+    "subsurf": [],
+    "smooth_faces": 0,
+    "faces": 1273
+  },
+  "donor": "豺狼人战士.glb",
+  "parts": [
+    {
+      "bone": "head",
+      "obj": "part_head",
+      "tris": 600
+    },
+    {
+      "bone": "weapon_R",
+      "obj": "wep_skull_totem_staff",
+      "tris": 564
+    },
+    {
+      "bone": "hips",
+      "obj": "part_hips",
+      "tris": 268
+    },
+    {
+      "bone": "head",
+      "obj": "helmet_shaman_antler_crown",
+      "tris": 252
+    },
+    {
+      "bone": "chest",
+      "obj": "part_chest",
+      "tris": 244
+    },
+    {
+      "bone": "chest",
+      "obj": "mantle_tribal_shawl",
+      "tris": 234
+    },
+    {
+      "bone": "shoulder_L",
+      "obj": "part_shoulder_L",
+      "tris": 80
+    },
+    {
+      "bone": "shoulder_R",
+      "obj": "part_shoulder_R",
+      "tris": 80
+    },
+    {
+      "bone": "toe_L",
+      "obj": "part_toe_L",
+      "tris": 72
+    },
+    {
+      "bone": "toe_R",
+      "obj": "part_toe_R",
+      "tris": 72
+    },
+    {
+      "bone": "neck",
+      "obj": "part_neck",
+      "tris": 48
+    },
+    {
+      "bone": "hand_L",
+      "obj": "part_hand_L",
+      "tris": 48
+    },
+    {
+      "bone": "hand_R",
+      "obj": "part_hand_R",
+      "tris": 48
+    },
+    {
+      "bone": "forearm_L",
+      "obj": "part_forearm_L",
+      "tris": 36
+    },
+    {
+      "bone": "forearm_R",
+      "obj": "part_forearm_R",
+      "tris": 36
+    },
+    {
+      "bone": "tail_01",
+      "obj": "part_tail_01",
+      "tris": 36
+    },
+    {
+      "bone": "tail_02",
+      "obj": "part_tail_02",
+      "tris": 36
+    },
+    {
+      "bone": "spine",
+      "obj": "part_spine",
+      "tris": 24
+    },
+    {
+      "bone": "upperarm_L",
+      "obj": "part_upperarm_L",
+      "tris": 24
+    },
+    {
+      "bone": "upperarm_R",
+      "obj": "part_upperarm_R",
+      "tris": 24
+    },
+    {
+      "bone": "thigh_L",
+      "obj": "part_thigh_L",
+      "tris": 24
+    },
+    {
+      "bone": "shin_L",
+      "obj": "part_shin_L",
+      "tris": 24
+    },
+    {
+      "bone": "thigh_R",
+      "obj": "part_thigh_R",
+      "tris": 24
+    },
+    {
+      "bone": "shin_R",
+      "obj": "part_shin_R",
+      "tris": 24
+    },
+    {
+      "bone": "foot_L",
+      "obj": "part_foot_L",
+      "tris": 12
+    },
+    {
+      "bone": "foot_R",
+      "obj": "part_foot_R",
+      "tris": 12
+    }
+  ]
+}

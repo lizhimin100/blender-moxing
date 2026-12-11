@@ -1,0 +1,241 @@
+{
+  "tool": "wi_qc_validator",
+  "version": 2,
+  "spec": "WI_STAGE1B_TRANSPARENT_ICON_AND_QC_CALIBRATION_V3",
+  "blender": "5.2.2 LTS",
+  "at": "2026-12-09T19:20:45",
+  "glb": "D:\\测试一\\敌人\\豺狼人\\模型\\豺狼人斥候.glb",
+  "kind": "gnoll",
+  "faction": "gnoll",
+  "soft_budget": false,
+  "strict": false,
+  "inject": null,
+  "result": "PASS",
+  "metrics": {
+    "tris": 3078,
+    "budget": 3800,
+    "size": [
+      1.145,
+      1.162,
+      1.76
+    ],
+    "min_z": -0.0,
+    "center_foot": [
+      -0.017,
+      -0.036
+    ],
+    "bones": 27,
+    "anims": 5,
+    "team_pct": 11.7,
+    "blended": 0,
+    "islands": 1,
+    "max_island_gap": 0.0,
+    "injected": null
+  },
+  "checks": [
+    {
+      "id": "TRI_BUDGET",
+      "status": "PASS",
+      "line": "tris 3078 / 上限 3800 · 81%",
+      "advisory": false,
+      "data": {
+        "tris": 3078,
+        "budget": 3800,
+        "ratio": 0.81,
+        "junk": [
+          "Icosphere"
+        ],
+        "soft": false,
+        "injected": false
+      }
+    },
+    {
+      "id": "ORIGIN_GROUND",
+      "status": "PASS",
+      "line": "min_z=-0.000 · 脚底中心 (-0.017, -0.036)",
+      "advisory": false,
+      "data": {
+        "min_z": -0.0,
+        "center_bbox": [
+          -0.0169,
+          -0.036
+        ],
+        "center_foot": [
+          -0.0169,
+          -0.036
+        ],
+        "limit": {
+          "min_z": [
+            -0.02,
+            0.02
+          ],
+          "center": 0.25
+        },
+        "injected": false
+      }
+    },
+    {
+      "id": "SCALE_CLEAN",
+      "status": "PASS",
+      "line": "1 个网格 + 骨架 scale 都是 1",
+      "advisory": false,
+      "data": {
+        "objects": 1
+      }
+    },
+    {
+      "id": "MATERIAL_CONTRACT",
+      "status": "PASS",
+      "line": "槽 team/team_trim/主体/自发光 · 队伍色 11.7%（team 10.9% + trim 0.8%）",
+      "advisory": false,
+      "data": {
+        "slots": [
+          "team",
+          "team_trim",
+          "主体",
+          "自发光"
+        ],
+        "team_area": 0.1167,
+        "team_area_pct": 11.7,
+        "team_only_pct": 10.9,
+        "trim_pct": 0.8,
+        "hard_band": [
+          5.0,
+          22.0
+        ],
+        "sweet_band": [
+          10.0,
+          18.0
+        ],
+        "exempt": false,
+        "injected": false
+      }
+    },
+    {
+      "id": "RIG_AND_SKIN",
+      "status": "PASS",
+      "line": "骨骼 27 · 刚性蒙皮 0 混杂（6276 顶点全单骨）",
+      "advisory": false,
+      "data": {
+        "bones": 27,
+        "expect": [
+          26,
+          27
+        ],
+        "blended": 0,
+        "worst_influences": 0,
+        "bone_names": [
+          "root",
+          "hips",
+          "spine",
+          "chest",
+          "cape",
+          "neck",
+          "head",
+          "shoulder_L",
+          "upperarm_L",
+          "forearm_L",
+          "hand_L",
+          "weapon_L",
+          "shoulder_R",
+          "upperarm_R",
+          "forearm_R",
+          "hand_R",
+          "weapon_R",
+          "tail_01",
+          "tail_02",
+          "thigh_L",
+          "shin_L",
+          "foot_L",
+          "toe_L",
+          "thigh_R",
+          "shin_R",
+          "foot_R",
+          "toe_R"
+        ]
+      }
+    },
+    {
+      "id": "NO_FLOATING_ISLANDS",
+      "status": "PASS",
+      "line": "1 个空间连通块 · 最远孤立块 0.000 m · 无相机/灯",
+      "advisory": false,
+      "data": {
+        "cameras": 0,
+        "lights": 0,
+        "clusters": 1,
+        "max_gap": 0.0,
+        "islands": [],
+        "import_junk": [
+          "Icosphere"
+        ]
+      }
+    },
+    {
+      "id": "STYLE_CLEAN",
+      "status": "PASS",
+      "line": "0 SUBSURF · 3078 个面全部平面着色",
+      "advisory": false,
+      "data": {
+        "subsurf": [],
+        "smooth_faces": 0,
+        "faces": 3078
+      }
+    },
+    {
+      "id": "SPEC_COUNTS",
+      "status": "PASS",
+      "line": "骨 27 / 动作 5（gnoll_scout 精确匹配）",
+      "advisory": false,
+      "data": {
+        "category": "gnoll_scout",
+        "bones": 27,
+        "anims": 5,
+        "expect_bones": [
+          27,
+          27
+        ],
+        "expect_anims": [
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "SHIELD_UPRIGHT",
+      "status": "PASS",
+      "line": "无盾件（跳过）",
+      "advisory": false,
+      "data": {
+        "has_shield": false
+      }
+    },
+    {
+      "id": "WEAPON_GRIP_LOCK",
+      "status": "PASS",
+      "line": "握点锁 weapon_L 0.0244 m · weapon_R 0.0244 m ≤ 0.040 m",
+      "advisory": false,
+      "data": {
+        "limit": 0.04,
+        "bones": {
+          "weapon_R": 0.0244,
+          "weapon_L": 0.0244
+        },
+        "worst": 0.0244,
+        "msg": "最近顶点 0.0244 m ≤ 0.040 m（兵器在手里）"
+      }
+    },
+    {
+      "id": "GNOLL_HEAD_CLEAR",
+      "status": "PASS",
+      "line": "吻部离胸 0.230 m（roar 0.236 m）· 门槛 0.005 m",
+      "advisory": false,
+      "data": {
+        "gap_idle": 0.2301,
+        "gap_roar": 0.236,
+        "limit": 0.005
+      }
+    }
+  ],
+  "sheet": "D:\\测试一\\_temp_qc\\qc_豺狼人斥候.png"
+}

@@ -1,0 +1,3794 @@
+{
+ "infantry": {
+  "key": "infantry",
+  "path": "assets/单位/联盟/联盟步兵/方块人_联盟步兵.glb",
+  "size_bytes": 1058444,
+  "objects": [
+   {
+    "name": "方块人_联盟步兵",
+    "type": "EMPTY",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 0,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": []
+   },
+   {
+    "name": "方块人_联盟步兵_arm",
+    "type": "ARMATURE",
+    "parent": "方块人_联盟步兵",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 0,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "n_bones": 25,
+    "bones": [
+     "root",
+     "hips",
+     "spine",
+     "chest",
+     "neck",
+     "head",
+     "shield",
+     "shoulder_L",
+     "upperarm_L",
+     "forearm_L",
+     "hand_L",
+     "weapon_L",
+     "shoulder_R",
+     "upperarm_R",
+     "forearm_R",
+     "hand_R",
+     "weapon_R",
+     "thigh_L",
+     "shin_L",
+     "foot_L",
+     "toe_L",
+     "thigh_R",
+     "shin_R",
+     "foot_R",
+     "toe_R"
+    ],
+    "bone_parents": {
+     "root": null,
+     "hips": "root",
+     "spine": "hips",
+     "chest": "spine",
+     "neck": "chest",
+     "head": "neck",
+     "shield": "chest",
+     "shoulder_L": "chest",
+     "upperarm_L": "shoulder_L",
+     "forearm_L": "upperarm_L",
+     "hand_L": "forearm_L",
+     "weapon_L": "hand_L",
+     "shoulder_R": "chest",
+     "upperarm_R": "shoulder_R",
+     "forearm_R": "upperarm_R",
+     "hand_R": "forearm_R",
+     "weapon_R": "hand_R",
+     "thigh_L": "hips",
+     "shin_L": "thigh_L",
+     "foot_L": "shin_L",
+     "toe_L": "foot_L",
+     "thigh_R": "hips",
+     "shin_R": "thigh_R",
+     "foot_R": "shin_R",
+     "toe_R": "foot_R"
+    },
+    "nla_tracks": [
+     {
+      "track": "walk",
+      "mute": true,
+      "strips": [
+       {
+        "name": "walk",
+        "action": "walk",
+        "frame_start": 1.0,
+        "frame_end": 21.8,
+        "action_frames": [
+         0.0,
+         20.799999237060547
+        ]
+       }
+      ]
+     },
+     {
+      "track": "idle",
+      "mute": true,
+      "strips": [
+       {
+        "name": "idle",
+        "action": "idle",
+        "frame_start": 1.0,
+        "frame_end": 87.4,
+        "action_frames": [
+         0.0,
+         86.39999389648438
+        ]
+       }
+      ]
+     },
+     {
+      "track": "hurt",
+      "mute": true,
+      "strips": [
+       {
+        "name": "hurt",
+        "action": "hurt",
+        "frame_start": 1.0,
+        "frame_end": 8.2,
+        "action_frames": [
+         0.0,
+         7.200000286102295
+        ]
+       }
+      ]
+     },
+     {
+      "track": "guard_walk",
+      "mute": true,
+      "strips": [
+       {
+        "name": "guard_walk",
+        "action": "guard_walk",
+        "frame_start": 1.0,
+        "frame_end": 21.8,
+        "action_frames": [
+         0.0,
+         20.799999237060547
+        ]
+       }
+      ]
+     },
+     {
+      "track": "guard_raise",
+      "mute": true,
+      "strips": [
+       {
+        "name": "guard_raise",
+        "action": "guard_raise",
+        "frame_start": 1.0,
+        "frame_end": 12.2,
+        "action_frames": [
+         0.0,
+         11.199999809265137
+        ]
+       }
+      ]
+     },
+     {
+      "track": "guard_lower",
+      "mute": true,
+      "strips": [
+       {
+        "name": "guard_lower",
+        "action": "guard_lower",
+        "frame_start": 1.0,
+        "frame_end": 12.2,
+        "action_frames": [
+         0.0,
+         11.199999809265137
+        ]
+       }
+      ]
+     },
+     {
+      "track": "guard_idle",
+      "mute": true,
+      "strips": [
+       {
+        "name": "guard_idle",
+        "action": "guard_idle",
+        "frame_start": 1.0,
+        "frame_end": 87.4,
+        "action_frames": [
+         0.0,
+         86.39999389648438
+        ]
+       }
+      ]
+     },
+     {
+      "track": "guard_hurt",
+      "mute": true,
+      "strips": [
+       {
+        "name": "guard_hurt",
+        "action": "guard_hurt",
+        "frame_start": 1.0,
+        "frame_end": 8.2,
+        "action_frames": [
+         0.0,
+         7.200000286102295
+        ]
+       }
+      ]
+     },
+     {
+      "track": "guard_death",
+      "mute": true,
+      "strips": [
+       {
+        "name": "guard_death",
+        "action": "guard_death",
+        "frame_start": 1.0,
+        "frame_end": 33.0,
+        "action_frames": [
+         0.0,
+         32.0
+        ]
+       }
+      ]
+     },
+     {
+      "track": "guard_attack",
+      "mute": true,
+      "strips": [
+       {
+        "name": "guard_attack",
+        "action": "guard_attack",
+        "frame_start": 1.0,
+        "frame_end": 20.2,
+        "action_frames": [
+         0.0,
+         19.200000762939453
+        ]
+       }
+      ]
+     },
+     {
+      "track": "death",
+      "mute": true,
+      "strips": [
+       {
+        "name": "death",
+        "action": "death",
+        "frame_start": 1.0,
+        "frame_end": 26.6,
+        "action_frames": [
+         0.0,
+         25.60000228881836
+        ]
+       }
+      ]
+     },
+     {
+      "track": "attack",
+      "mute": true,
+      "strips": [
+       {
+        "name": "attack",
+        "action": "attack",
+        "frame_start": 1.0,
+        "frame_end": 18.6,
+        "action_frames": [
+         0.0,
+         17.600000381469727
+        ]
+       }
+      ]
+     }
+    ],
+    "all_actions": [
+     "attack",
+     "death",
+     "guard_attack",
+     "guard_death",
+     "guard_hurt",
+     "guard_idle",
+     "guard_lower",
+     "guard_raise",
+     "guard_walk",
+     "hurt",
+     "idle",
+     "walk"
+    ],
+    "n_actions": 12,
+    "active_action": "attack"
+   },
+   {
+    "name": "unit_body",
+    "type": "MESH",
+    "parent": "方块人_联盟步兵_arm",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 25,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 2560,
+    "materials": [
+     "主体"
+    ],
+    "ngons": 2560,
+    "verts": 5564,
+    "smooth_any": true,
+    "smooth_count": 629,
+    "probe_candidate": false,
+    "dims": [
+     1.1642,
+     0.7172,
+     1.6315
+    ]
+   },
+   {
+    "name": "unit_team",
+    "type": "MESH",
+    "parent": "方块人_联盟步兵_arm",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 25,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 220,
+    "materials": [
+     "team"
+    ],
+    "ngons": 220,
+    "verts": 486,
+    "smooth_any": true,
+    "smooth_count": 5,
+    "probe_candidate": false,
+    "dims": [
+     0.7494,
+     0.6819,
+     1.0897
+    ]
+   },
+   {
+    "name": "unit_trim",
+    "type": "MESH",
+    "parent": "方块人_联盟步兵_arm",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 25,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 576,
+    "materials": [
+     "team_trim"
+    ],
+    "ngons": 576,
+    "verts": 1286,
+    "smooth_any": true,
+    "smooth_count": 71,
+    "probe_candidate": false,
+    "dims": [
+     1.0278,
+     0.6185,
+     1.2191
+    ]
+   },
+   {
+    "name": "Icosphere",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 0,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 80,
+    "materials": [],
+    "ngons": 80,
+    "verts": 42,
+    "smooth_any": false,
+    "smooth_count": 0,
+    "probe_candidate": true,
+    "dims": [
+     1.9021,
+     2.0,
+     2.0
+    ]
+   }
+  ],
+  "armatures": [
+   {
+    "name": "方块人_联盟步兵_arm",
+    "type": "ARMATURE",
+    "parent": "方块人_联盟步兵",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 0,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "n_bones": 25,
+    "bones": [
+     "root",
+     "hips",
+     "spine",
+     "chest",
+     "neck",
+     "head",
+     "shield",
+     "shoulder_L",
+     "upperarm_L",
+     "forearm_L",
+     "hand_L",
+     "weapon_L",
+     "shoulder_R",
+     "upperarm_R",
+     "forearm_R",
+     "hand_R",
+     "weapon_R",
+     "thigh_L",
+     "shin_L",
+     "foot_L",
+     "toe_L",
+     "thigh_R",
+     "shin_R",
+     "foot_R",
+     "toe_R"
+    ],
+    "bone_parents": {
+     "root": null,
+     "hips": "root",
+     "spine": "hips",
+     "chest": "spine",
+     "neck": "chest",
+     "head": "neck",
+     "shield": "chest",
+     "shoulder_L": "chest",
+     "upperarm_L": "shoulder_L",
+     "forearm_L": "upperarm_L",
+     "hand_L": "forearm_L",
+     "weapon_L": "hand_L",
+     "shoulder_R": "chest",
+     "upperarm_R": "shoulder_R",
+     "forearm_R": "upperarm_R",
+     "hand_R": "forearm_R",
+     "weapon_R": "hand_R",
+     "thigh_L": "hips",
+     "shin_L": "thigh_L",
+     "foot_L": "shin_L",
+     "toe_L": "foot_L",
+     "thigh_R": "hips",
+     "shin_R": "thigh_R",
+     "foot_R": "shin_R",
+     "toe_R": "foot_R"
+    },
+    "nla_tracks": [
+     {
+      "track": "walk",
+      "mute": true,
+      "strips": [
+       {
+        "name": "walk",
+        "action": "walk",
+        "frame_start": 1.0,
+        "frame_end": 21.8,
+        "action_frames": [
+         0.0,
+         20.799999237060547
+        ]
+       }
+      ]
+     },
+     {
+      "track": "idle",
+      "mute": true,
+      "strips": [
+       {
+        "name": "idle",
+        "action": "idle",
+        "frame_start": 1.0,
+        "frame_end": 87.4,
+        "action_frames": [
+         0.0,
+         86.39999389648438
+        ]
+       }
+      ]
+     },
+     {
+      "track": "hurt",
+      "mute": true,
+      "strips": [
+       {
+        "name": "hurt",
+        "action": "hurt",
+        "frame_start": 1.0,
+        "frame_end": 8.2,
+        "action_frames": [
+         0.0,
+         7.200000286102295
+        ]
+       }
+      ]
+     },
+     {
+      "track": "guard_walk",
+      "mute": true,
+      "strips": [
+       {
+        "name": "guard_walk",
+        "action": "guard_walk",
+        "frame_start": 1.0,
+        "frame_end": 21.8,
+        "action_frames": [
+         0.0,
+         20.799999237060547
+        ]
+       }
+      ]
+     },
+     {
+      "track": "guard_raise",
+      "mute": true,
+      "strips": [
+       {
+        "name": "guard_raise",
+        "action": "guard_raise",
+        "frame_start": 1.0,
+        "frame_end": 12.2,
+        "action_frames": [
+         0.0,
+         11.199999809265137
+        ]
+       }
+      ]
+     },
+     {
+      "track": "guard_lower",
+      "mute": true,
+      "strips": [
+       {
+        "name": "guard_lower",
+        "action": "guard_lower",
+        "frame_start": 1.0,
+        "frame_end": 12.2,
+        "action_frames": [
+         0.0,
+         11.199999809265137
+        ]
+       }
+      ]
+     },
+     {
+      "track": "guard_idle",
+      "mute": true,
+      "strips": [
+       {
+        "name": "guard_idle",
+        "action": "guard_idle",
+        "frame_start": 1.0,
+        "frame_end": 87.4,
+        "action_frames": [
+         0.0,
+         86.39999389648438
+        ]
+       }
+      ]
+     },
+     {
+      "track": "guard_hurt",
+      "mute": true,
+      "strips": [
+       {
+        "name": "guard_hurt",
+        "action": "guard_hurt",
+        "frame_start": 1.0,
+        "frame_end": 8.2,
+        "action_frames": [
+         0.0,
+         7.200000286102295
+        ]
+       }
+      ]
+     },
+     {
+      "track": "guard_death",
+      "mute": true,
+      "strips": [
+       {
+        "name": "guard_death",
+        "action": "guard_death",
+        "frame_start": 1.0,
+        "frame_end": 33.0,
+        "action_frames": [
+         0.0,
+         32.0
+        ]
+       }
+      ]
+     },
+     {
+      "track": "guard_attack",
+      "mute": true,
+      "strips": [
+       {
+        "name": "guard_attack",
+        "action": "guard_attack",
+        "frame_start": 1.0,
+        "frame_end": 20.2,
+        "action_frames": [
+         0.0,
+         19.200000762939453
+        ]
+       }
+      ]
+     },
+     {
+      "track": "death",
+      "mute": true,
+      "strips": [
+       {
+        "name": "death",
+        "action": "death",
+        "frame_start": 1.0,
+        "frame_end": 26.6,
+        "action_frames": [
+         0.0,
+         25.60000228881836
+        ]
+       }
+      ]
+     },
+     {
+      "track": "attack",
+      "mute": true,
+      "strips": [
+       {
+        "name": "attack",
+        "action": "attack",
+        "frame_start": 1.0,
+        "frame_end": 18.6,
+        "action_frames": [
+         0.0,
+         17.600000381469727
+        ]
+       }
+      ]
+     }
+    ],
+    "all_actions": [
+     "attack",
+     "death",
+     "guard_attack",
+     "guard_death",
+     "guard_hurt",
+     "guard_idle",
+     "guard_lower",
+     "guard_raise",
+     "guard_walk",
+     "hurt",
+     "idle",
+     "walk"
+    ],
+    "n_actions": 12,
+    "active_action": "attack"
+   }
+  ],
+  "probe_like": [
+   {
+    "name": "Icosphere",
+    "tris": 80,
+    "verts": 42
+   }
+  ],
+  "total_tris_raw": 3436,
+  "total_tris_no_probe": 3356,
+  "world_bbox": [
+   [
+    -0.9510578513145447,
+    -0.9999999403953552,
+    -1.0
+   ],
+   [
+    0.9510578513145447,
+    0.9999999403953552,
+    1.745811939239502
+   ]
+  ],
+  "dims": [
+   1.9021,
+   2.0,
+   2.7458
+  ],
+  "min_z": -1.0,
+  "center_xy": [
+   0.0,
+   0.0
+  ]
+ },
+ "barracks": {
+  "key": "barracks",
+  "path": "assets/建筑/联盟/兵营/兵营.glb",
+  "size_bytes": 3487344,
+  "objects": [
+   {
+    "name": "BR-coal",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 2108,
+    "materials": [
+     "coal"
+    ],
+    "ngons": 2108,
+    "verts": 4320,
+    "smooth_any": true,
+    "smooth_count": 477,
+    "probe_candidate": false,
+    "dims": [
+     10.724,
+     10.165,
+     9.503
+    ]
+   },
+   {
+    "name": "BR-earth",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 432,
+    "materials": [
+     "earth"
+    ],
+    "ngons": 432,
+    "verts": 314,
+    "smooth_any": true,
+    "smooth_count": 432,
+    "probe_candidate": false,
+    "dims": [
+     10.7,
+     5.61,
+     0.4
+    ]
+   },
+   {
+    "name": "BR-earth_dark",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 404,
+    "materials": [
+     "earth_dark"
+    ],
+    "ngons": 404,
+    "verts": 690,
+    "smooth_any": true,
+    "smooth_count": 312,
+    "probe_candidate": false,
+    "dims": [
+     9.0923,
+     4.622,
+     0.057
+    ]
+   },
+   {
+    "name": "BR-glass",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 1248,
+    "materials": [
+     "glass"
+    ],
+    "ngons": 1248,
+    "verts": 2092,
+    "smooth_any": true,
+    "smooth_count": 795,
+    "probe_candidate": false,
+    "dims": [
+     10.36,
+     7.92,
+     4.15
+    ]
+   },
+   {
+    "name": "BR-glow",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 132,
+    "materials": [
+     "glow"
+    ],
+    "ngons": 132,
+    "verts": 272,
+    "smooth_any": true,
+    "smooth_count": 14,
+    "probe_candidate": false,
+    "dims": [
+     5.06,
+     2.85,
+     5.61
+    ]
+   },
+   {
+    "name": "BR-gold",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 2908,
+    "materials": [
+     "gold"
+    ],
+    "ngons": 2908,
+    "verts": 6006,
+    "smooth_any": true,
+    "smooth_count": 716,
+    "probe_candidate": false,
+    "dims": [
+     10.716,
+     12.355,
+     9.8904
+    ]
+   },
+   {
+    "name": "BR-iron",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 3456,
+    "materials": [
+     "iron"
+    ],
+    "ngons": 3456,
+    "verts": 5748,
+    "smooth_any": true,
+    "smooth_count": 1479,
+    "probe_candidate": false,
+    "dims": [
+     11.08,
+     12.6348,
+     7.5482
+    ]
+   },
+   {
+    "name": "BR-moss",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 1320,
+    "materials": [
+     "moss"
+    ],
+    "ngons": 1320,
+    "verts": 2701,
+    "smooth_any": true,
+    "smooth_count": 554,
+    "probe_candidate": false,
+    "dims": [
+     10.2615,
+     4.4833,
+     0.2338
+    ]
+   },
+   {
+    "name": "BR-paving",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 784,
+    "materials": [
+     "paving"
+    ],
+    "ngons": 784,
+    "verts": 1073,
+    "smooth_any": true,
+    "smooth_count": 432,
+    "probe_candidate": false,
+    "dims": [
+     10.76,
+     5.7,
+     0.47
+    ]
+   },
+   {
+    "name": "BR-roof_edge",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 912,
+    "materials": [
+     "roof_edge"
+    ],
+    "ngons": 912,
+    "verts": 1064,
+    "smooth_any": true,
+    "smooth_count": 773,
+    "probe_candidate": false,
+    "dims": [
+     10.698,
+     8.984,
+     6.2286
+    ]
+   },
+   {
+    "name": "BR-roof_wood",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 1336,
+    "materials": [
+     "roof_wood"
+    ],
+    "ngons": 1336,
+    "verts": 1470,
+    "smooth_any": true,
+    "smooth_count": 1172,
+    "probe_candidate": false,
+    "dims": [
+     8.66,
+     9.925,
+     7.2652
+    ]
+   },
+   {
+    "name": "BR-sand",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 528,
+    "materials": [
+     "sand"
+    ],
+    "ngons": 528,
+    "verts": 391,
+    "smooth_any": true,
+    "smooth_count": 528,
+    "probe_candidate": false,
+    "dims": [
+     2.4728,
+     2.4728,
+     0.11
+    ]
+   },
+   {
+    "name": "BR-stone_dark",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 4264,
+    "materials": [
+     "stone_dark"
+    ],
+    "ngons": 4264,
+    "verts": 4139,
+    "smooth_any": true,
+    "smooth_count": 3574,
+    "probe_candidate": false,
+    "dims": [
+     10.6,
+     13.1489,
+     10.61
+    ]
+   },
+   {
+    "name": "BR-stone_light",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 16916,
+    "materials": [
+     "stone_light"
+    ],
+    "ngons": 16916,
+    "verts": 14764,
+    "smooth_any": true,
+    "smooth_count": 15323,
+    "probe_candidate": false,
+    "dims": [
+     10.8138,
+     9.94,
+     10.08
+    ]
+   },
+   {
+    "name": "BR-stone_mid",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 20036,
+    "materials": [
+     "stone_mid"
+    ],
+    "ngons": 20036,
+    "verts": 16866,
+    "smooth_any": true,
+    "smooth_count": 18300,
+    "probe_candidate": false,
+    "dims": [
+     10.96,
+     14.67,
+     10.54
+    ]
+   },
+   {
+    "name": "BR-team",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 4016,
+    "materials": [
+     "team"
+    ],
+    "ngons": 4016,
+    "verts": 4129,
+    "smooth_any": true,
+    "smooth_count": 3369,
+    "probe_candidate": false,
+    "dims": [
+     10.665,
+     14.05,
+     10.9693
+    ]
+   },
+   {
+    "name": "BR-team_trim",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 924,
+    "materials": [
+     "team_trim"
+    ],
+    "ngons": 924,
+    "verts": 2016,
+    "smooth_any": true,
+    "smooth_count": 32,
+    "probe_candidate": false,
+    "dims": [
+     10.6775,
+     9.9775,
+     8.5013
+    ]
+   },
+   {
+    "name": "BR-wood_dark",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 12940,
+    "materials": [
+     "wood_dark"
+    ],
+    "ngons": 12940,
+    "verts": 17943,
+    "smooth_any": true,
+    "smooth_count": 7389,
+    "probe_candidate": false,
+    "dims": [
+     10.9317,
+     14.0609,
+     11.1538
+    ]
+   },
+   {
+    "name": "BR-wood_warm",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 1,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 6344,
+    "materials": [
+     "wood_warm"
+    ],
+    "ngons": 6344,
+    "verts": 7165,
+    "smooth_any": true,
+    "smooth_count": 4452,
+    "probe_candidate": false,
+    "dims": [
+     10.84,
+     13.0622,
+     7.82
+    ]
+   }
+  ],
+  "armatures": [],
+  "probe_like": [],
+  "total_tris_raw": 81008,
+  "total_tris_no_probe": 81008,
+  "world_bbox": [
+   [
+    -5.539999961853027,
+    -4.340000152587891,
+    0.0
+   ],
+   [
+    5.539999961853027,
+    10.390000343322754,
+    11.747846603393555
+   ]
+  ],
+  "dims": [
+   11.08,
+   14.73,
+   11.7478
+  ],
+  "min_z": 0.0,
+  "center_xy": [
+   0.0,
+   3.025
+  ]
+ },
+ "gnoll_war": {
+  "key": "gnoll_war",
+  "path": "assets/单位/野怪/豺狼人/豺狼人战士/豺狼人战士.glb",
+  "size_bytes": 2173716,
+  "objects": [
+   {
+    "name": "豺狼人战士",
+    "type": "EMPTY",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 0,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": []
+   },
+   {
+    "name": "RIG_豺狼人战士",
+    "type": "ARMATURE",
+    "parent": "豺狼人战士",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 0,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "n_bones": 26,
+    "bones": [
+     "root",
+     "hips",
+     "spine",
+     "chest",
+     "neck",
+     "head",
+     "shoulder_L",
+     "upperarm_L",
+     "forearm_L",
+     "hand_L",
+     "shield_L",
+     "shoulder_R",
+     "upperarm_R",
+     "forearm_R",
+     "hand_R",
+     "weapon_R",
+     "tail_01",
+     "tail_02",
+     "thigh_L",
+     "shin_L",
+     "foot_L",
+     "toe_L",
+     "thigh_R",
+     "shin_R",
+     "foot_R",
+     "toe_R"
+    ],
+    "bone_parents": {
+     "root": null,
+     "hips": "root",
+     "spine": "hips",
+     "chest": "spine",
+     "neck": "chest",
+     "head": "neck",
+     "shoulder_L": "chest",
+     "upperarm_L": "shoulder_L",
+     "forearm_L": "upperarm_L",
+     "hand_L": "forearm_L",
+     "shield_L": "hand_L",
+     "shoulder_R": "chest",
+     "upperarm_R": "shoulder_R",
+     "forearm_R": "upperarm_R",
+     "hand_R": "forearm_R",
+     "weapon_R": "hand_R",
+     "tail_01": "hips",
+     "tail_02": "tail_01",
+     "thigh_L": "hips",
+     "shin_L": "thigh_L",
+     "foot_L": "shin_L",
+     "toe_L": "foot_L",
+     "thigh_R": "hips",
+     "shin_R": "thigh_R",
+     "foot_R": "shin_R",
+     "toe_R": "foot_R"
+    },
+    "nla_tracks": [
+     {
+      "track": "walk",
+      "mute": true,
+      "strips": [
+       {
+        "name": "walk",
+        "action": "walk",
+        "frame_start": 1.0,
+        "frame_end": 28.2,
+        "action_frames": [
+         0.0,
+         27.200000762939453
+        ]
+       }
+      ]
+     },
+     {
+      "track": "roar",
+      "mute": true,
+      "strips": [
+       {
+        "name": "roar",
+        "action": "roar",
+        "frame_start": 1.0,
+        "frame_end": 89.0,
+        "action_frames": [
+         0.0,
+         88.0
+        ]
+       }
+      ]
+     },
+     {
+      "track": "idle",
+      "mute": true,
+      "strips": [
+       {
+        "name": "idle",
+        "action": "idle",
+        "frame_start": 1.0,
+        "frame_end": 97.0,
+        "action_frames": [
+         0.0,
+         96.0
+        ]
+       }
+      ]
+     },
+     {
+      "track": "hurt",
+      "mute": true,
+      "strips": [
+       {
+        "name": "hurt",
+        "action": "hurt",
+        "frame_start": 1.0,
+        "frame_end": 10.6,
+        "action_frames": [
+         0.0,
+         9.600000381469727
+        ]
+       }
+      ]
+     },
+     {
+      "track": "death",
+      "mute": true,
+      "strips": [
+       {
+        "name": "death",
+        "action": "death",
+        "frame_start": 1.0,
+        "frame_end": 68.2,
+        "action_frames": [
+         0.0,
+         67.19999694824219
+        ]
+       }
+      ]
+     },
+     {
+      "track": "attack",
+      "mute": true,
+      "strips": [
+       {
+        "name": "attack",
+        "action": "attack",
+        "frame_start": 1.0,
+        "frame_end": 37.8,
+        "action_frames": [
+         0.0,
+         36.79999923706055
+        ]
+       }
+      ]
+     }
+    ],
+    "all_actions": [
+     "attack",
+     "death",
+     "hurt",
+     "idle",
+     "roar",
+     "walk"
+    ],
+    "n_actions": 6,
+    "active_action": "attack"
+   },
+   {
+    "name": "gw_body",
+    "type": "MESH",
+    "parent": "RIG_豺狼人战士",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 8,
+    "n_vgroups": 26,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 9896,
+    "materials": [
+     "皮肤",
+     "皮肤暗",
+     "皮肤亮",
+     "皮革",
+     "皮革暗",
+     "骨",
+     "team_trim",
+     "team"
+    ],
+    "ngons": 9896,
+    "verts": 19402,
+    "smooth_any": true,
+    "smooth_count": 2209,
+    "probe_candidate": false,
+    "dims": [
+     1.333,
+     1.2965,
+     1.8335
+    ]
+   },
+   {
+    "name": "gw_gear",
+    "type": "MESH",
+    "parent": "RIG_豺狼人战士",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 5,
+    "n_vgroups": 26,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 2858,
+    "materials": [
+     "锈铁",
+     "骨",
+     "team_trim",
+     "皮革",
+     "team"
+    ],
+    "ngons": 2858,
+    "verts": 5642,
+    "smooth_any": true,
+    "smooth_count": 1089,
+    "probe_candidate": false,
+    "dims": [
+     1.3228,
+     0.673,
+     1.5916
+    ]
+   },
+   {
+    "name": "gw_head",
+    "type": "MESH",
+    "parent": "RIG_豺狼人战士",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 6,
+    "n_vgroups": 26,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 1696,
+    "materials": [
+     "皮肤",
+     "皮肤亮",
+     "皮肤暗",
+     "皮革暗",
+     "骨",
+     "team_trim"
+    ],
+    "ngons": 1696,
+    "verts": 3399,
+    "smooth_any": true,
+    "smooth_count": 248,
+    "probe_candidate": false,
+    "dims": [
+     0.4546,
+     0.8935,
+     0.5114
+    ]
+   },
+   {
+    "name": "gw_shield",
+    "type": "MESH",
+    "parent": "RIG_豺狼人战士",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 5,
+    "n_vgroups": 26,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 1920,
+    "materials": [
+     "皮革",
+     "锈铁",
+     "皮革暗",
+     "骨",
+     "team"
+    ],
+    "ngons": 1920,
+    "verts": 3698,
+    "smooth_any": true,
+    "smooth_count": 131,
+    "probe_candidate": false,
+    "dims": [
+     0.7156,
+     0.2986,
+     0.8336
+    ]
+   },
+   {
+    "name": "gw_sword",
+    "type": "MESH",
+    "parent": "RIG_豺狼人战士",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 5,
+    "n_vgroups": 26,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 982,
+    "materials": [
+     "皮革",
+     "皮革暗",
+     "骨",
+     "锈铁",
+     "刃"
+    ],
+    "ngons": 982,
+    "verts": 2012,
+    "smooth_any": true,
+    "smooth_count": 234,
+    "probe_candidate": false,
+    "dims": [
+     0.357,
+     0.0952,
+     1.051
+    ]
+   },
+   {
+    "name": "Icosphere",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 0,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 80,
+    "materials": [],
+    "ngons": 80,
+    "verts": 42,
+    "smooth_any": false,
+    "smooth_count": 0,
+    "probe_candidate": true,
+    "dims": [
+     1.9021,
+     2.0,
+     2.0
+    ]
+   }
+  ],
+  "armatures": [
+   {
+    "name": "RIG_豺狼人战士",
+    "type": "ARMATURE",
+    "parent": "豺狼人战士",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 0,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "n_bones": 26,
+    "bones": [
+     "root",
+     "hips",
+     "spine",
+     "chest",
+     "neck",
+     "head",
+     "shoulder_L",
+     "upperarm_L",
+     "forearm_L",
+     "hand_L",
+     "shield_L",
+     "shoulder_R",
+     "upperarm_R",
+     "forearm_R",
+     "hand_R",
+     "weapon_R",
+     "tail_01",
+     "tail_02",
+     "thigh_L",
+     "shin_L",
+     "foot_L",
+     "toe_L",
+     "thigh_R",
+     "shin_R",
+     "foot_R",
+     "toe_R"
+    ],
+    "bone_parents": {
+     "root": null,
+     "hips": "root",
+     "spine": "hips",
+     "chest": "spine",
+     "neck": "chest",
+     "head": "neck",
+     "shoulder_L": "chest",
+     "upperarm_L": "shoulder_L",
+     "forearm_L": "upperarm_L",
+     "hand_L": "forearm_L",
+     "shield_L": "hand_L",
+     "shoulder_R": "chest",
+     "upperarm_R": "shoulder_R",
+     "forearm_R": "upperarm_R",
+     "hand_R": "forearm_R",
+     "weapon_R": "hand_R",
+     "tail_01": "hips",
+     "tail_02": "tail_01",
+     "thigh_L": "hips",
+     "shin_L": "thigh_L",
+     "foot_L": "shin_L",
+     "toe_L": "foot_L",
+     "thigh_R": "hips",
+     "shin_R": "thigh_R",
+     "foot_R": "shin_R",
+     "toe_R": "foot_R"
+    },
+    "nla_tracks": [
+     {
+      "track": "walk",
+      "mute": true,
+      "strips": [
+       {
+        "name": "walk",
+        "action": "walk",
+        "frame_start": 1.0,
+        "frame_end": 28.2,
+        "action_frames": [
+         0.0,
+         27.200000762939453
+        ]
+       }
+      ]
+     },
+     {
+      "track": "roar",
+      "mute": true,
+      "strips": [
+       {
+        "name": "roar",
+        "action": "roar",
+        "frame_start": 1.0,
+        "frame_end": 89.0,
+        "action_frames": [
+         0.0,
+         88.0
+        ]
+       }
+      ]
+     },
+     {
+      "track": "idle",
+      "mute": true,
+      "strips": [
+       {
+        "name": "idle",
+        "action": "idle",
+        "frame_start": 1.0,
+        "frame_end": 97.0,
+        "action_frames": [
+         0.0,
+         96.0
+        ]
+       }
+      ]
+     },
+     {
+      "track": "hurt",
+      "mute": true,
+      "strips": [
+       {
+        "name": "hurt",
+        "action": "hurt",
+        "frame_start": 1.0,
+        "frame_end": 10.6,
+        "action_frames": [
+         0.0,
+         9.600000381469727
+        ]
+       }
+      ]
+     },
+     {
+      "track": "death",
+      "mute": true,
+      "strips": [
+       {
+        "name": "death",
+        "action": "death",
+        "frame_start": 1.0,
+        "frame_end": 68.2,
+        "action_frames": [
+         0.0,
+         67.19999694824219
+        ]
+       }
+      ]
+     },
+     {
+      "track": "attack",
+      "mute": true,
+      "strips": [
+       {
+        "name": "attack",
+        "action": "attack",
+        "frame_start": 1.0,
+        "frame_end": 37.8,
+        "action_frames": [
+         0.0,
+         36.79999923706055
+        ]
+       }
+      ]
+     }
+    ],
+    "all_actions": [
+     "attack",
+     "death",
+     "hurt",
+     "idle",
+     "roar",
+     "walk"
+    ],
+    "n_actions": 6,
+    "active_action": "attack"
+   }
+  ],
+  "probe_like": [
+   {
+    "name": "Icosphere",
+    "tris": 80,
+    "verts": 42
+   }
+  ],
+  "total_tris_raw": 17432,
+  "total_tris_no_probe": 17352,
+  "world_bbox": [
+   [
+    -0.9510578513145447,
+    -0.9999999403953552,
+    -1.0
+   ],
+   [
+    0.9510578513145447,
+    0.9999999403953552,
+    2.1062021255493164
+   ]
+  ],
+  "dims": [
+   1.9021,
+   2.0,
+   3.1062
+  ],
+  "min_z": -1.0,
+  "center_xy": [
+   0.0,
+   0.0
+  ]
+ },
+ "gnoll_scout": {
+  "key": "gnoll_scout",
+  "path": "assets/单位/野怪/豺狼人/豺狼人斥候/豺狼人斥候.glb",
+  "size_bytes": 2086940,
+  "objects": [
+   {
+    "name": "豺狼人斥候",
+    "type": "EMPTY",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 0,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": []
+   },
+   {
+    "name": "RIG_豺狼人斥候",
+    "type": "ARMATURE",
+    "parent": "豺狼人斥候",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 0,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "n_bones": 27,
+    "bones": [
+     "root",
+     "hips",
+     "spine",
+     "chest",
+     "cape",
+     "neck",
+     "head",
+     "shoulder_L",
+     "upperarm_L",
+     "forearm_L",
+     "hand_L",
+     "weapon_L",
+     "shoulder_R",
+     "upperarm_R",
+     "forearm_R",
+     "hand_R",
+     "weapon_R",
+     "tail_01",
+     "tail_02",
+     "thigh_L",
+     "shin_L",
+     "foot_L",
+     "toe_L",
+     "thigh_R",
+     "shin_R",
+     "foot_R",
+     "toe_R"
+    ],
+    "bone_parents": {
+     "root": null,
+     "hips": "root",
+     "spine": "hips",
+     "chest": "spine",
+     "cape": "chest",
+     "neck": "chest",
+     "head": "neck",
+     "shoulder_L": "chest",
+     "upperarm_L": "shoulder_L",
+     "forearm_L": "upperarm_L",
+     "hand_L": "forearm_L",
+     "weapon_L": "hand_L",
+     "shoulder_R": "chest",
+     "upperarm_R": "shoulder_R",
+     "forearm_R": "upperarm_R",
+     "hand_R": "forearm_R",
+     "weapon_R": "hand_R",
+     "tail_01": "hips",
+     "tail_02": "tail_01",
+     "thigh_L": "hips",
+     "shin_L": "thigh_L",
+     "foot_L": "shin_L",
+     "toe_L": "foot_L",
+     "thigh_R": "hips",
+     "shin_R": "thigh_R",
+     "foot_R": "shin_R",
+     "toe_R": "foot_R"
+    },
+    "nla_tracks": [
+     {
+      "track": "walk",
+      "mute": true,
+      "strips": [
+       {
+        "name": "walk",
+        "action": "walk",
+        "frame_start": 1.0,
+        "frame_end": 25.0,
+        "action_frames": [
+         0.0,
+         24.0
+        ]
+       }
+      ]
+     },
+     {
+      "track": "idle",
+      "mute": true,
+      "strips": [
+       {
+        "name": "idle",
+        "action": "idle",
+        "frame_start": 1.0,
+        "frame_end": 105.0,
+        "action_frames": [
+         0.0,
+         104.0
+        ]
+       }
+      ]
+     },
+     {
+      "track": "hurt",
+      "mute": true,
+      "strips": [
+       {
+        "name": "hurt",
+        "action": "hurt",
+        "frame_start": 1.0,
+        "frame_end": 9.0,
+        "action_frames": [
+         0.0,
+         8.0
+        ]
+       }
+      ]
+     },
+     {
+      "track": "death",
+      "mute": true,
+      "strips": [
+       {
+        "name": "death",
+        "action": "death",
+        "frame_start": 1.0,
+        "frame_end": 50.6,
+        "action_frames": [
+         0.0,
+         49.599998474121094
+        ]
+       }
+      ]
+     },
+     {
+      "track": "attack",
+      "mute": true,
+      "strips": [
+       {
+        "name": "attack",
+        "action": "attack",
+        "frame_start": 1.0,
+        "frame_end": 33.0,
+        "action_frames": [
+         0.0,
+         32.0
+        ]
+       }
+      ]
+     }
+    ],
+    "all_actions": [
+     "attack",
+     "death",
+     "hurt",
+     "idle",
+     "walk"
+    ],
+    "n_actions": 5,
+    "active_action": "attack"
+   },
+   {
+    "name": "gr_body",
+    "type": "MESH",
+    "parent": "RIG_豺狼人斥候",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 7,
+    "n_vgroups": 27,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 9772,
+    "materials": [
+     "皮肤",
+     "皮肤暗",
+     "皮肤亮",
+     "皮革",
+     "皮革暗",
+     "骨",
+     "team_trim"
+    ],
+    "ngons": 9772,
+    "verts": 19138,
+    "smooth_any": true,
+    "smooth_count": 2235,
+    "probe_candidate": false,
+    "dims": [
+     1.0295,
+     1.3517,
+     1.4338
+    ]
+   },
+   {
+    "name": "gr_cloak",
+    "type": "MESH",
+    "parent": "RIG_豺狼人斥候",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 4,
+    "n_vgroups": 27,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 1968,
+    "materials": [
+     "布",
+     "team",
+     "布暗",
+     "骨"
+    ],
+    "ngons": 1968,
+    "verts": 4058,
+    "smooth_any": true,
+    "smooth_count": 1576,
+    "probe_candidate": false,
+    "dims": [
+     0.9371,
+     1.0662,
+     1.1128
+    ]
+   },
+   {
+    "name": "gr_daggers",
+    "type": "MESH",
+    "parent": "RIG_豺狼人斥候",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 3,
+    "n_vgroups": 27,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 956,
+    "materials": [
+     "皮革",
+     "锈铁",
+     "刃"
+    ],
+    "ngons": 956,
+    "verts": 1768,
+    "smooth_any": true,
+    "smooth_count": 61,
+    "probe_candidate": false,
+    "dims": [
+     0.8532,
+     1.3845,
+     0.4657
+    ]
+   },
+   {
+    "name": "gr_gear",
+    "type": "MESH",
+    "parent": "RIG_豺狼人斥候",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 6,
+    "n_vgroups": 27,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 1332,
+    "materials": [
+     "皮革",
+     "皮革暗",
+     "骨",
+     "锈铁",
+     "布",
+     "布暗"
+    ],
+    "ngons": 1332,
+    "verts": 2636,
+    "smooth_any": true,
+    "smooth_count": 74,
+    "probe_candidate": false,
+    "dims": [
+     0.8401,
+     0.7573,
+     0.9557
+    ]
+   },
+   {
+    "name": "gr_head",
+    "type": "MESH",
+    "parent": "RIG_豺狼人斥候",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 8,
+    "n_vgroups": 27,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 3844,
+    "materials": [
+     "皮肤",
+     "皮肤亮",
+     "皮肤暗",
+     "皮革暗",
+     "骨",
+     "team_trim",
+     "布",
+     "布暗"
+    ],
+    "ngons": 3844,
+    "verts": 7668,
+    "smooth_any": true,
+    "smooth_count": 2095,
+    "probe_candidate": false,
+    "dims": [
+     0.5126,
+     0.7547,
+     0.5167
+    ]
+   },
+   {
+    "name": "Icosphere",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 0,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 80,
+    "materials": [],
+    "ngons": 80,
+    "verts": 42,
+    "smooth_any": false,
+    "smooth_count": 0,
+    "probe_candidate": true,
+    "dims": [
+     1.9021,
+     2.0,
+     2.0
+    ]
+   }
+  ],
+  "armatures": [
+   {
+    "name": "RIG_豺狼人斥候",
+    "type": "ARMATURE",
+    "parent": "豺狼人斥候",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 0,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "n_bones": 27,
+    "bones": [
+     "root",
+     "hips",
+     "spine",
+     "chest",
+     "cape",
+     "neck",
+     "head",
+     "shoulder_L",
+     "upperarm_L",
+     "forearm_L",
+     "hand_L",
+     "weapon_L",
+     "shoulder_R",
+     "upperarm_R",
+     "forearm_R",
+     "hand_R",
+     "weapon_R",
+     "tail_01",
+     "tail_02",
+     "thigh_L",
+     "shin_L",
+     "foot_L",
+     "toe_L",
+     "thigh_R",
+     "shin_R",
+     "foot_R",
+     "toe_R"
+    ],
+    "bone_parents": {
+     "root": null,
+     "hips": "root",
+     "spine": "hips",
+     "chest": "spine",
+     "cape": "chest",
+     "neck": "chest",
+     "head": "neck",
+     "shoulder_L": "chest",
+     "upperarm_L": "shoulder_L",
+     "forearm_L": "upperarm_L",
+     "hand_L": "forearm_L",
+     "weapon_L": "hand_L",
+     "shoulder_R": "chest",
+     "upperarm_R": "shoulder_R",
+     "forearm_R": "upperarm_R",
+     "hand_R": "forearm_R",
+     "weapon_R": "hand_R",
+     "tail_01": "hips",
+     "tail_02": "tail_01",
+     "thigh_L": "hips",
+     "shin_L": "thigh_L",
+     "foot_L": "shin_L",
+     "toe_L": "foot_L",
+     "thigh_R": "hips",
+     "shin_R": "thigh_R",
+     "foot_R": "shin_R",
+     "toe_R": "foot_R"
+    },
+    "nla_tracks": [
+     {
+      "track": "walk",
+      "mute": true,
+      "strips": [
+       {
+        "name": "walk",
+        "action": "walk",
+        "frame_start": 1.0,
+        "frame_end": 25.0,
+        "action_frames": [
+         0.0,
+         24.0
+        ]
+       }
+      ]
+     },
+     {
+      "track": "idle",
+      "mute": true,
+      "strips": [
+       {
+        "name": "idle",
+        "action": "idle",
+        "frame_start": 1.0,
+        "frame_end": 105.0,
+        "action_frames": [
+         0.0,
+         104.0
+        ]
+       }
+      ]
+     },
+     {
+      "track": "hurt",
+      "mute": true,
+      "strips": [
+       {
+        "name": "hurt",
+        "action": "hurt",
+        "frame_start": 1.0,
+        "frame_end": 9.0,
+        "action_frames": [
+         0.0,
+         8.0
+        ]
+       }
+      ]
+     },
+     {
+      "track": "death",
+      "mute": true,
+      "strips": [
+       {
+        "name": "death",
+        "action": "death",
+        "frame_start": 1.0,
+        "frame_end": 50.6,
+        "action_frames": [
+         0.0,
+         49.599998474121094
+        ]
+       }
+      ]
+     },
+     {
+      "track": "attack",
+      "mute": true,
+      "strips": [
+       {
+        "name": "attack",
+        "action": "attack",
+        "frame_start": 1.0,
+        "frame_end": 33.0,
+        "action_frames": [
+         0.0,
+         32.0
+        ]
+       }
+      ]
+     }
+    ],
+    "all_actions": [
+     "attack",
+     "death",
+     "hurt",
+     "idle",
+     "walk"
+    ],
+    "n_actions": 5,
+    "active_action": "attack"
+   }
+  ],
+  "probe_like": [
+   {
+    "name": "Icosphere",
+    "tris": 80,
+    "verts": 42
+   }
+  ],
+  "total_tris_raw": 17952,
+  "total_tris_no_probe": 17872,
+  "world_bbox": [
+   [
+    -0.9510578513145447,
+    -0.9999999403953552,
+    -1.0
+   ],
+   [
+    0.9510578513145447,
+    0.9999999403953552,
+    1.5272941589355469
+   ]
+  ],
+  "dims": [
+   1.9021,
+   2.0,
+   2.5273
+  ],
+  "min_z": -1.0,
+  "center_xy": [
+   0.0,
+   0.0
+  ]
+ },
+ "knight": {
+  "key": "knight",
+  "path": "assets/单位/联盟/骑士/骑士.glb",
+  "size_bytes": 2952152,
+  "objects": [
+   {
+    "name": "骑士",
+    "type": "EMPTY",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 0,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": []
+   },
+   {
+    "name": "RIG_骑士",
+    "type": "ARMATURE",
+    "parent": "骑士",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 0,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "n_bones": 41,
+    "bones": [
+     "root",
+     "horse_hips",
+     "horse_spine",
+     "horse_chest",
+     "horse_neck",
+     "horse_head",
+     "horse_upper_L",
+     "horse_fore_L",
+     "horse_hoofF_L",
+     "horse_upper_R",
+     "horse_fore_R",
+     "horse_hoofF_R",
+     "horse_tail_01",
+     "horse_tail_02",
+     "horse_thigh_L",
+     "horse_shin_L",
+     "horse_hoofH_L",
+     "horse_thigh_R",
+     "horse_shin_R",
+     "horse_hoofH_R",
+     "rider_root",
+     "r_hips",
+     "r_spine",
+     "r_chest",
+     "r_head",
+     "r_shoulder_L",
+     "r_upperarm_L",
+     "r_forearm_L",
+     "r_hand_L",
+     "weapon_L",
+     "r_shoulder_R",
+     "r_upperarm_R",
+     "r_forearm_R",
+     "r_hand_R",
+     "weapon_R",
+     "r_thigh_L",
+     "r_shin_L",
+     "r_foot_L",
+     "r_thigh_R",
+     "r_shin_R",
+     "r_foot_R"
+    ],
+    "bone_parents": {
+     "root": null,
+     "horse_hips": "root",
+     "horse_spine": "horse_hips",
+     "horse_chest": "horse_spine",
+     "horse_neck": "horse_chest",
+     "horse_head": "horse_neck",
+     "horse_upper_L": "horse_chest",
+     "horse_fore_L": "horse_upper_L",
+     "horse_hoofF_L": "horse_fore_L",
+     "horse_upper_R": "horse_chest",
+     "horse_fore_R": "horse_upper_R",
+     "horse_hoofF_R": "horse_fore_R",
+     "horse_tail_01": "horse_hips",
+     "horse_tail_02": "horse_tail_01",
+     "horse_thigh_L": "horse_hips",
+     "horse_shin_L": "horse_thigh_L",
+     "horse_hoofH_L": "horse_shin_L",
+     "horse_thigh_R": "horse_hips",
+     "horse_shin_R": "horse_thigh_R",
+     "horse_hoofH_R": "horse_shin_R",
+     "rider_root": "root",
+     "r_hips": "rider_root",
+     "r_spine": "r_hips",
+     "r_chest": "r_spine",
+     "r_head": "r_chest",
+     "r_shoulder_L": "r_chest",
+     "r_upperarm_L": "r_shoulder_L",
+     "r_forearm_L": "r_upperarm_L",
+     "r_hand_L": "r_forearm_L",
+     "weapon_L": "r_hand_L",
+     "r_shoulder_R": "r_chest",
+     "r_upperarm_R": "r_shoulder_R",
+     "r_forearm_R": "r_upperarm_R",
+     "r_hand_R": "r_forearm_R",
+     "weapon_R": "r_hand_R",
+     "r_thigh_L": "r_hips",
+     "r_shin_L": "r_thigh_L",
+     "r_foot_L": "r_shin_L",
+     "r_thigh_R": "r_hips",
+     "r_shin_R": "r_thigh_R",
+     "r_foot_R": "r_shin_R"
+    },
+    "nla_tracks": [
+     {
+      "track": "walk",
+      "mute": true,
+      "strips": [
+       {
+        "name": "walk",
+        "action": "walk",
+        "frame_start": 1.0,
+        "frame_end": 29.8,
+        "action_frames": [
+         0.0,
+         28.80000114440918
+        ]
+       }
+      ]
+     },
+     {
+      "track": "idle",
+      "mute": true,
+      "strips": [
+       {
+        "name": "idle",
+        "action": "idle",
+        "frame_start": 1.0,
+        "frame_end": 97.0,
+        "action_frames": [
+         0.0,
+         96.0
+        ]
+       }
+      ]
+     },
+     {
+      "track": "hurt",
+      "mute": true,
+      "strips": [
+       {
+        "name": "hurt",
+        "action": "hurt",
+        "frame_start": 1.0,
+        "frame_end": 10.6,
+        "action_frames": [
+         0.0,
+         9.600000381469727
+        ]
+       }
+      ]
+     },
+     {
+      "track": "death",
+      "mute": true,
+      "strips": [
+       {
+        "name": "death",
+        "action": "death",
+        "frame_start": 1.0,
+        "frame_end": 63.4,
+        "action_frames": [
+         0.0,
+         62.39999771118164
+        ]
+       }
+      ]
+     },
+     {
+      "track": "dash",
+      "mute": true,
+      "strips": [
+       {
+        "name": "dash",
+        "action": "dash",
+        "frame_start": 1.0,
+        "frame_end": 89.0,
+        "action_frames": [
+         0.0,
+         88.0
+        ]
+       }
+      ]
+     },
+     {
+      "track": "attack",
+      "mute": true,
+      "strips": [
+       {
+        "name": "attack",
+        "action": "attack",
+        "frame_start": 1.0,
+        "frame_end": 37.0,
+        "action_frames": [
+         0.0,
+         36.0
+        ]
+       }
+      ]
+     }
+    ],
+    "all_actions": [
+     "attack",
+     "dash",
+     "death",
+     "hurt",
+     "idle",
+     "walk"
+    ],
+    "n_actions": 6,
+    "active_action": "attack"
+   },
+   {
+    "name": "kn_body",
+    "type": "MESH",
+    "parent": "RIG_骑士",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 8,
+    "n_vgroups": 41,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 8198,
+    "materials": [
+     "钢暗",
+     "甲",
+     "team_trim",
+     "钢",
+     "皮革暗",
+     "皮革",
+     "team",
+     "甲暗"
+    ],
+    "ngons": 8198,
+    "verts": 15970,
+    "smooth_any": true,
+    "smooth_count": 2949,
+    "probe_candidate": false,
+    "dims": [
+     1.0903,
+     0.5803,
+     1.0658
+    ]
+   },
+   {
+    "name": "kn_head",
+    "type": "MESH",
+    "parent": "RIG_骑士",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 6,
+    "n_vgroups": 41,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 1148,
+    "materials": [
+     "甲",
+     "钢暗",
+     "team_trim",
+     "甲暗",
+     "皮革暗",
+     "team"
+    ],
+    "ngons": 1148,
+    "verts": 2268,
+    "smooth_any": true,
+    "smooth_count": 321,
+    "probe_candidate": false,
+    "dims": [
+     0.28,
+     0.3127,
+     0.366
+    ]
+   },
+   {
+    "name": "kn_horse",
+    "type": "MESH",
+    "parent": "RIG_骑士",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 7,
+    "n_vgroups": 41,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 7292,
+    "materials": [
+     "马体",
+     "皮革暗",
+     "蹄",
+     "钢",
+     "甲",
+     "team_trim",
+     "team"
+    ],
+    "ngons": 7292,
+    "verts": 12904,
+    "smooth_any": true,
+    "smooth_count": 1551,
+    "probe_candidate": false,
+    "dims": [
+     0.7404,
+     2.008,
+     2.124
+    ]
+   },
+   {
+    "name": "kn_pauldron",
+    "type": "MESH",
+    "parent": "RIG_骑士",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 4,
+    "n_vgroups": 41,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 2288,
+    "materials": [
+     "甲暗",
+     "team_trim",
+     "钢暗",
+     "team"
+    ],
+    "ngons": 2288,
+    "verts": 4402,
+    "smooth_any": true,
+    "smooth_count": 658,
+    "probe_candidate": false,
+    "dims": [
+     1.0261,
+     0.4444,
+     0.39
+    ]
+   },
+   {
+    "name": "kn_tack",
+    "type": "MESH",
+    "parent": "RIG_骑士",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 5,
+    "n_vgroups": 41,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 3764,
+    "materials": [
+     "team",
+     "team_trim",
+     "皮革",
+     "皮革暗",
+     "钢"
+    ],
+    "ngons": 3764,
+    "verts": 7460,
+    "smooth_any": true,
+    "smooth_count": 1774,
+    "probe_candidate": false,
+    "dims": [
+     0.842,
+     1.6918,
+     0.7074
+    ]
+   },
+   {
+    "name": "kn_weapon",
+    "type": "MESH",
+    "parent": "RIG_骑士",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 7,
+    "n_vgroups": 41,
+    "n_modifiers": 1,
+    "modifiers": [
+     [
+      "Armature",
+      "ARMATURE"
+     ]
+    ],
+    "tris": 512,
+    "materials": [
+     "皮革暗",
+     "钢",
+     "钢暗",
+     "甲",
+     "team_trim",
+     "皮革",
+     "team"
+    ],
+    "ngons": 512,
+    "verts": 976,
+    "smooth_any": true,
+    "smooth_count": 57,
+    "probe_candidate": false,
+    "dims": [
+     0.2456,
+     1.0,
+     1.8633
+    ]
+   },
+   {
+    "name": "Icosphere",
+    "type": "MESH",
+    "parent": null,
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 0,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "tris": 80,
+    "materials": [],
+    "ngons": 80,
+    "verts": 42,
+    "smooth_any": false,
+    "smooth_count": 0,
+    "probe_candidate": true,
+    "dims": [
+     1.9021,
+     2.0,
+     2.0
+    ]
+   }
+  ],
+  "armatures": [
+   {
+    "name": "RIG_骑士",
+    "type": "ARMATURE",
+    "parent": "骑士",
+    "loc": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_euler": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n_materials": 0,
+    "n_vgroups": 0,
+    "n_modifiers": 0,
+    "modifiers": [],
+    "n_bones": 41,
+    "bones": [
+     "root",
+     "horse_hips",
+     "horse_spine",
+     "horse_chest",
+     "horse_neck",
+     "horse_head",
+     "horse_upper_L",
+     "horse_fore_L",
+     "horse_hoofF_L",
+     "horse_upper_R",
+     "horse_fore_R",
+     "horse_hoofF_R",
+     "horse_tail_01",
+     "horse_tail_02",
+     "horse_thigh_L",
+     "horse_shin_L",
+     "horse_hoofH_L",
+     "horse_thigh_R",
+     "horse_shin_R",
+     "horse_hoofH_R",
+     "rider_root",
+     "r_hips",
+     "r_spine",
+     "r_chest",
+     "r_head",
+     "r_shoulder_L",
+     "r_upperarm_L",
+     "r_forearm_L",
+     "r_hand_L",
+     "weapon_L",
+     "r_shoulder_R",
+     "r_upperarm_R",
+     "r_forearm_R",
+     "r_hand_R",
+     "weapon_R",
+     "r_thigh_L",
+     "r_shin_L",
+     "r_foot_L",
+     "r_thigh_R",
+     "r_shin_R",
+     "r_foot_R"
+    ],
+    "bone_parents": {
+     "root": null,
+     "horse_hips": "root",
+     "horse_spine": "horse_hips",
+     "horse_chest": "horse_spine",
+     "horse_neck": "horse_chest",
+     "horse_head": "horse_neck",
+     "horse_upper_L": "horse_chest",
+     "horse_fore_L": "horse_upper_L",
+     "horse_hoofF_L": "horse_fore_L",
+     "horse_upper_R": "horse_chest",
+     "horse_fore_R": "horse_upper_R",
+     "horse_hoofF_R": "horse_fore_R",
+     "horse_tail_01": "horse_hips",
+     "horse_tail_02": "horse_tail_01",
+     "horse_thigh_L": "horse_hips",
+     "horse_shin_L": "horse_thigh_L",
+     "horse_hoofH_L": "horse_shin_L",
+     "horse_thigh_R": "horse_hips",
+     "horse_shin_R": "horse_thigh_R",
+     "horse_hoofH_R": "horse_shin_R",
+     "rider_root": "root",
+     "r_hips": "rider_root",
+     "r_spine": "r_hips",
+     "r_chest": "r_spine",
+     "r_head": "r_chest",
+     "r_shoulder_L": "r_chest",
+     "r_upperarm_L": "r_shoulder_L",
+     "r_forearm_L": "r_upperarm_L",
+     "r_hand_L": "r_forearm_L",
+     "weapon_L": "r_hand_L",
+     "r_shoulder_R": "r_chest",
+     "r_upperarm_R": "r_shoulder_R",
+     "r_forearm_R": "r_upperarm_R",
+     "r_hand_R": "r_forearm_R",
+     "weapon_R": "r_hand_R",
+     "r_thigh_L": "r_hips",
+     "r_shin_L": "r_thigh_L",
+     "r_foot_L": "r_shin_L",
+     "r_thigh_R": "r_hips",
+     "r_shin_R": "r_thigh_R",
+     "r_foot_R": "r_shin_R"
+    },
+    "nla_tracks": [
+     {
+      "track": "walk",
+      "mute": true,
+      "strips": [
+       {
+        "name": "walk",
+        "action": "walk",
+        "frame_start": 1.0,
+        "frame_end": 29.8,
+        "action_frames": [
+         0.0,
+         28.80000114440918
+        ]
+       }
+      ]
+     },
+     {
+      "track": "idle",
+      "mute": true,
+      "strips": [
+       {
+        "name": "idle",
+        "action": "idle",
+        "frame_start": 1.0,
+        "frame_end": 97.0,
+        "action_frames": [
+         0.0,
+         96.0
+        ]
+       }
+      ]
+     },
+     {
+      "track": "hurt",
+      "mute": true,
+      "strips": [
+       {
+        "name": "hurt",
+        "action": "hurt",
+        "frame_start": 1.0,
+        "frame_end": 10.6,
+        "action_frames": [
+         0.0,
+         9.600000381469727
+        ]
+       }
+      ]
+     },
+     {
+      "track": "death",
+      "mute": true,
+      "strips": [
+       {
+        "name": "death",
+        "action": "death",
+        "frame_start": 1.0,
+        "frame_end": 63.4,
+        "action_frames": [
+         0.0,
+         62.39999771118164
+        ]
+       }
+      ]
+     },
+     {
+      "track": "dash",
+      "mute": true,
+      "strips": [
+       {
+        "name": "dash",
+        "action": "dash",
+        "frame_start": 1.0,
+        "frame_end": 89.0,
+        "action_frames": [
+         0.0,
+         88.0
+        ]
+       }
+      ]
+     },
+     {
+      "track": "attack",
+      "mute": true,
+      "strips": [
+       {
+        "name": "attack",
+        "action": "attack",
+        "frame_start": 1.0,
+        "frame_end": 37.0,
+        "action_frames": [
+         0.0,
+         36.0
+        ]
+       }
+      ]
+     }
+    ],
+    "all_actions": [
+     "attack",
+     "dash",
+     "death",
+     "hurt",
+     "idle",
+     "walk"
+    ],
+    "n_actions": 6,
+    "active_action": "attack"
+   }
+  ],
+  "probe_like": [
+   {
+    "name": "Icosphere",
+    "tris": 80,
+    "verts": 42
+   }
+  ],
+  "total_tris_raw": 23282,
+  "total_tris_no_probe": 23202,
+  "world_bbox": [
+   [
+    -0.9510578513145447,
+    -1.0225203037261963,
+    -1.0
+   ],
+   [
+    0.9510578513145447,
+    0.9999999403953552,
+    2.8324365615844727
+   ]
+  ],
+  "dims": [
+   1.9021,
+   2.0225,
+   3.8324
+  ],
+  "min_z": -1.0,
+  "center_xy": [
+   0.0,
+   -0.01126
+  ]
+ }
+}

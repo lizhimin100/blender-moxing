@@ -1,0 +1,172 @@
+{
+  "asset": "黑铁战士",
+  "glb": "D:\\测试一\\敌人\\黑铁\\模型\\黑铁战士.glb",
+  "metrics": {
+    "tris": 2988,
+    "team_pct": 12.719414040677373,
+    "team_only_pct": 9.230628854255203,
+    "trim_pct": 3.4887851864221697,
+    "area_total": 16.963707713626984,
+    "slots": [
+      "team",
+      "team_trim",
+      "主体",
+      "自发光"
+    ],
+    "dims": [
+      1.2317912578582764,
+      0.6282577514648438,
+      1.681500043720007
+    ],
+    "min_z": 0.0004999972879886627,
+    "max_z": 1.6820000410079956,
+    "center_xy": [
+      -0.012460827827453613,
+      0.0314202606678009
+    ],
+    "body_h": 1.681500043720007,
+    "shield_normal": [
+      -0.6616,
+      0.7417,
+      0.1103
+    ],
+    "weapon_len": null
+  },
+  "style": {
+    "subsurf": [],
+    "smooth_faces": 0,
+    "faces": 1622
+  },
+  "parts": [
+    {
+      "bone": "hips",
+      "obj": "part_hips",
+      "tris": 112
+    },
+    {
+      "bone": "spine",
+      "obj": "part_spine",
+      "tris": 24
+    },
+    {
+      "bone": "chest",
+      "obj": "part_chest",
+      "tris": 76
+    },
+    {
+      "bone": "neck",
+      "obj": "part_neck",
+      "tris": 12
+    },
+    {
+      "bone": "head",
+      "obj": "part_head",
+      "tris": 132
+    },
+    {
+      "bone": "shoulder_L",
+      "obj": "part_shoulder_L",
+      "tris": 44
+    },
+    {
+      "bone": "shoulder_R",
+      "obj": "part_shoulder_R",
+      "tris": 44
+    },
+    {
+      "bone": "upperarm_L",
+      "obj": "part_upperarm_L",
+      "tris": 44
+    },
+    {
+      "bone": "upperarm_R",
+      "obj": "part_upperarm_R",
+      "tris": 44
+    },
+    {
+      "bone": "forearm_L",
+      "obj": "part_forearm_L",
+      "tris": 88
+    },
+    {
+      "bone": "forearm_R",
+      "obj": "part_forearm_R",
+      "tris": 88
+    },
+    {
+      "bone": "hand_L",
+      "obj": "part_hand_L",
+      "tris": 44
+    },
+    {
+      "bone": "hand_R",
+      "obj": "part_hand_R",
+      "tris": 44
+    },
+    {
+      "bone": "thigh_L",
+      "obj": "part_thigh_L",
+      "tris": 12
+    },
+    {
+      "bone": "shin_L",
+      "obj": "part_shin_L",
+      "tris": 56
+    },
+    {
+      "bone": "foot_L",
+      "obj": "part_foot_L",
+      "tris": 100
+    },
+    {
+      "bone": "thigh_R",
+      "obj": "part_thigh_R",
+      "tris": 12
+    },
+    {
+      "bone": "shin_R",
+      "obj": "part_shin_R",
+      "tris": 56
+    },
+    {
+      "bone": "foot_R",
+      "obj": "part_foot_R",
+      "tris": 100
+    },
+    {
+      "bone": "head",
+      "obj": "helmet_iron_bucket_visor",
+      "tris": 336
+    },
+    {
+      "bone": "chest",
+      "obj": "iron_chest",
+      "tris": 160
+    },
+    {
+      "bone": "upperarm_L",
+      "obj": "pauldron_spiked_blackiron_L",
+      "tris": 224
+    },
+    {
+      "bone": "upperarm_R",
+      "obj": "pauldron_spiked_blackiron_R",
+      "tris": 224
+    },
+    {
+      "bone": "hips",
+      "obj": "iron_skirt",
+      "tris": 196
+    },
+    {
+      "bone": "weapon_R",
+      "obj": "weapon_bearded_axe",
+      "tris": 248
+    },
+    {
+      "bone": "shield",
+      "obj": "shield_heavy_iron_tower",
+      "tris": 468
+    }
+  ]
+}

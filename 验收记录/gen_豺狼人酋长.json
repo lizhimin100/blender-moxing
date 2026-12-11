@@ -1,0 +1,206 @@
+{
+  "asset": "豺狼人酋长",
+  "glb": "D:\\测试一\\敌人\\豺狼人\\模型\\豺狼人酋长.glb",
+  "metrics": {
+    "tris": 3712,
+    "team_pct": 13.852646685770074,
+    "team_only_pct": 11.42757909986712,
+    "trim_pct": 2.4250675859029545,
+    "area_total": 24.550611527015448,
+    "slots": [
+      "team",
+      "team_trim",
+      "主体",
+      "自发光"
+    ],
+    "dims": [
+      1.3605005145072937,
+      1.697763979434967,
+      2.3125830347416922
+    ],
+    "min_z": -0.0009720976231619716,
+    "max_z": 2.3116109371185303,
+    "center_xy": [
+      0.008193880319595337,
+      0.14304819703102112
+    ],
+    "body_h": 2.2200000936863944,
+    "scale_k": 0.94249,
+    "head_top_design": 2.094,
+    "bones_n": 26,
+    "anims_n": 6,
+    "eye_hex": "#FF3B1F",
+    "eye_emit": 3.8,
+    "shield_normal": null,
+    "weapon_lens": {
+      "weapon_R": 1.8283
+    },
+    "weapon_len": null,
+    "grip": {
+      "weapon_R": 0.0244
+    }
+  },
+  "style": {
+    "subsurf": [],
+    "smooth_faces": 0,
+    "faces": 1738
+  },
+  "donor": "豺狼人战士.glb",
+  "parts": [
+    {
+      "bone": "head",
+      "obj": "part_head",
+      "tris": 636
+    },
+    {
+      "bone": "weapon_R",
+      "obj": "wep_warlord_great_axe",
+      "tris": 460
+    },
+    {
+      "bone": "chest",
+      "obj": "part_chest",
+      "tris": 280
+    },
+    {
+      "bone": "hips",
+      "obj": "part_hips",
+      "tris": 268
+    },
+    {
+      "bone": "chest",
+      "obj": "mantle_wolf_pelt_crimson",
+      "tris": 244
+    },
+    {
+      "bone": "head",
+      "obj": "helmet_chieftain_warlord_crown",
+      "tris": 240
+    },
+    {
+      "bone": "upperarm_R",
+      "obj": "pauldron_tiered_spiked_iron_R",
+      "tris": 216
+    },
+    {
+      "bone": "upperarm_L",
+      "obj": "pauldron_beast_skull_L",
+      "tris": 148
+    },
+    {
+      "bone": "chest",
+      "obj": "prop_war_banner",
+      "tris": 136
+    },
+    {
+      "bone": "hand_L",
+      "obj": "prop_claw_gauntlet",
+      "tris": 136
+    },
+    {
+      "bone": "hips",
+      "obj": "prop_trophy_skull",
+      "tris": 116
+    },
+    {
+      "bone": "shoulder_L",
+      "obj": "part_shoulder_L",
+      "tris": 80
+    },
+    {
+      "bone": "shoulder_R",
+      "obj": "part_shoulder_R",
+      "tris": 80
+    },
+    {
+      "bone": "toe_L",
+      "obj": "part_toe_L",
+      "tris": 72
+    },
+    {
+      "bone": "toe_R",
+      "obj": "part_toe_R",
+      "tris": 72
+    },
+    {
+      "bone": "neck",
+      "obj": "part_neck",
+      "tris": 48
+    },
+    {
+      "bone": "hand_L",
+      "obj": "part_hand_L",
+      "tris": 48
+    },
+    {
+      "bone": "hand_R",
+      "obj": "part_hand_R",
+      "tris": 48
+    },
+    {
+      "bone": "forearm_L",
+      "obj": "part_forearm_L",
+      "tris": 36
+    },
+    {
+      "bone": "forearm_R",
+      "obj": "part_forearm_R",
+      "tris": 36
+    },
+    {
+      "bone": "foot_L",
+      "obj": "part_foot_L",
+      "tris": 36
+    },
+    {
+      "bone": "foot_R",
+      "obj": "part_foot_R",
+      "tris": 36
+    },
+    {
+      "bone": "tail_01",
+      "obj": "part_tail_01",
+      "tris": 36
+    },
+    {
+      "bone": "tail_02",
+      "obj": "part_tail_02",
+      "tris": 36
+    },
+    {
+      "bone": "spine",
+      "obj": "part_spine",
+      "tris": 24
+    },
+    {
+      "bone": "upperarm_L",
+      "obj": "part_upperarm_L",
+      "tris": 24
+    },
+    {
+      "bone": "upperarm_R",
+      "obj": "part_upperarm_R",
+      "tris": 24
+    },
+    {
+      "bone": "thigh_L",
+      "obj": "part_thigh_L",
+      "tris": 24
+    },
+    {
+      "bone": "shin_L",
+      "obj": "part_shin_L",
+      "tris": 24
+    },
+    {
+      "bone": "thigh_R",
+      "obj": "part_thigh_R",
+      "tris": 24
+    },
+    {
+      "bone": "shin_R",
+      "obj": "part_shin_R",
+      "tris": 24
+    }
+  ]
+}
