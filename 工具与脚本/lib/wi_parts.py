@@ -41,6 +41,7 @@ import bmesh
 from mathutils import Matrix, Vector
 
 from wi_rig_utils import (CANON_MATS, MAT_MAIN, MAT_TEAM, MAT_TRIM, MAT_GLOW,
+                          MAT_JELLY, SLIME_SLOTS,
                           hex_to_rgba, ensure_object_mode)
 
 TAU = math.pi * 2.0
@@ -227,12 +228,17 @@ class Builder:
 
     内部所有数据都在**世界（物体）空间**，因为每个零件进来时就已经乘完矩阵。
     这样 join 之后不会有"每个零件一套局部坐标"的错位问题。
+
+    `slots` 默认是工程四槽（主体/team/team_trim/自发光）。
+    Batch 2.3 的史莱姆改用三槽（主体/主体_透明/自发光）—— 只换槽表，
+    不改任何几何逻辑，所以同一条 `add()` 路径两边都成立。
     """
 
     def __init__(self, name: str = "part", mats: dict = None,
-                 vcol_name: str = "Col"):
+                 vcol_name: str = "Col", slots=CANON_MATS):
         self.name = name
         self.vcol_name = vcol_name
+        self.slots = tuple(slots)
         self._verts: list = []
         self._faces: list = []
         self._face_zone: list = []
@@ -269,6 +275,11 @@ class Builder:
         col = color
         if col is None:
             col = C_TEAM if zone in (MAT_TEAM, MAT_TRIM) else C_STONE
+        # ★ 胶体外壳的顶点色必须纯白：glTF 里 COLOR_0 会**无条件**乘进
+        #   baseColorFactor，壳色已经在材质里给了（#3AA8E8 之类），
+        #   再乘一次 0.04/0.39/0.81 就变成近黑 —— 这一条和队色件同理，只是更容易忘。
+        if zone == MAT_JELLY:
+            col = C_TEAM
         if isinstance(col, str):
             col = hex_to_rgba(col)[:3]
         if len(col) == 3:
@@ -361,11 +372,11 @@ class Builder:
         me.from_pydata(self._verts, [], self._faces)
         me.update()
 
-        # 材质槽（固定四槽，缺的留空）
+        # 材质槽（按实例槽表，缺的留空）
         me.materials.clear()
-        for mname in CANON_MATS:
+        for mname in self.slots:
             me.materials.append(self._mats.get(mname))
-        slot_of = {n: i for i, n in enumerate(CANON_MATS)}
+        slot_of = {n: i for i, n in enumerate(self.slots)}
 
         for i, poly in enumerate(me.polygons):
             zone = self._face_zone[i]
@@ -1670,19 +1681,25 @@ def _orient_out(verts, faces):
     return out
 
 
-def p_frustum_y(w0, h0, w1, h1, y0, y1, cz0=0.0, cz1=0.0):
-    """沿 **+Y** 的矩形棱台（吻部 / 披风 / 爪掌）。8 顶点 / 12 tri。
+def p_frustum_y(w0, h0, w1, h1, y0, y1, cz0=0.0, cz1=0.0, open0=False):
+    """沿 **+Y** 的矩形棱台（吻部 / 披风 / 爪掌 / 嘴腔）。8 顶点 / 12 tri。
 
     `cz0/cz1` 是两端截面的**绝对中心高度** —— 吻部要往下压、爪要往前探，
     都靠这两个数给"斜着长"的读感；用旋转矩阵去凑会把宽度一起转歪。
+
+    `open0=True` 时**不封 y0 端**（只剩 4 面侧壁 + 后盖）：
+    嘴腔必须这么做 —— 封上就是一块贴在脸上的黑板，里面的舌头和獠牙全被挡住
+    （实测：老大那张嘴最后只剩一条黑缝）。
     """
     hw0, hh0, hw1, hh1 = w0 * 0.5, h0 * 0.5, w1 * 0.5, h1 * 0.5
     v = [(-hw0, y0, cz0 - hh0), (hw0, y0, cz0 - hh0),
          (hw0, y0, cz0 + hh0), (-hw0, y0, cz0 + hh0),
          (-hw1, y1, cz1 - hh1), (hw1, y1, cz1 - hh1),
          (hw1, y1, cz1 + hh1), (-hw1, y1, cz1 + hh1)]
-    f = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4),
+    f = [(4, 5, 6, 7), (0, 1, 5, 4),
          (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    if not open0:
+        f.insert(0, (0, 3, 2, 1))
     return v, f
 
 
@@ -3254,6 +3271,715 @@ def build_gnoll_cape(palette: dict = None, mats: dict = None, arm=None,
         b.bvbox(0.070, 0.044, 0.060, at=(s * 0.156 * B, -0.196, sh_z - 0.006),
                 bevel=0.006, color=c_iron)
     return b
+
+
+# ===========================================================================
+# Batch 2.3 · 史莱姆（Slime）—— 3 骨弹性挤压 · 10 件元素变体
+# ===========================================================================
+#
+# 造型判据（在方块人两条之外，史莱姆多一条"必须有一张脸"）
+# ---------------------------------------------------------------------------
+#   1. 体块是**八边形平面 + 多环剖面**旋成的"圆润宝石"，不是球（0 SUBSURF）；
+#   2. 脸是**贴在 +Y 前壁上的立体件**：眼在最亮的面、嘴是真的凹腔 + 唇沿；
+#   3. 元素差异必须长在**几何**上（水＝水裙/水滴，叶＝体内悬浮叶/顶芽，
+#      岩＝表面岩刺/晶簇），不是换色；
+#   4. 内部件全部绑 `core_float`（悬浮、会呼吸），外部件绑 `body_squash`。
+#
+# ★ 面片槽位（这是本批唯一新增的机制）
+# ---------------------------------------------------------------------------
+# 史莱姆用三槽 `主体 / 主体_透明 / 自发光`：
+#   * 外壳（八边旋体、水裙、表面水珠）→ `主体_透明`（alpha 0.65，BLEND，背面剔除）；
+#   * 眼/嘴/唇沿/牙/顶芽/岩刺/王冠/体内实心叶 → `主体`（alpha 1.0，不透光）；
+#   * 气泡/内核/大号瞳孔 → `自发光`。
+# 混槽是这一批最容易犯的错：把眼珠放进透明槽，它会被壳体 alpha 再削 35%，
+# 256 px 上就是"一张没有眼睛的脸"。
+#
+# ★ 命名对照（生成器与门禁共用）
+# ---------------------------------------------------------------------------
+# 三槽表在 `wi_rig_utils.SLIME_SLOTS` 里（主体 / 主体_透明 / 自发光），
+# 这里直接引用同一个元组，避免出现第二份常量。
+
+#: 元素色板（sRGB 原文，逐条对应 SPEC，别改成"更顺眼"的值）
+SLIME_PAL = {
+    "water": dict(
+        jelly="#3AA8E8", jelly_hi="#66C8FF", deep="#1E6FA8",
+        glow="#A8F2FF", emit=3.0, rim="#6CE6FF",
+        lip="#2E86B8", cavity="#181014", eye="#151A24", shine="#F2F7FF",
+        tongue="#7FD8F2",
+    ),
+    "leaf": dict(
+        jelly="#4E9E3C", jelly_hi="#78C846", deep="#256B24",
+        glow="#9BFF5E", emit=3.2, rim="#8BFF6E",
+        lip="#2F6B26", cavity="#181014", eye="#151A24", shine="#F2F7FF",
+        tongue="#A6CC62", leaf_dark="#256B24", leaf_hi="#78C846", twig="#5C4028",
+    ),
+    "rock": dict(
+        jelly="#7D8288", jelly_hi="#B4BCC4", deep="#4C5158",
+        glow="#FF9D3B", emit=3.2, rim="#FFB45C",
+        lip="#565D65", cavity="#181014", eye="#151A24", shine="#F2F7FF",
+        tongue="#C08A62", rock_d="#4C5158", rock_m="#8E959E", rock_l="#B4BCC4",
+    ),
+    "boss": dict(
+        jelly="#2BA668", jelly_hi="#4FD08A", deep="#145138",
+        glow="#FFE047", emit=4.0, rim="#FFE169",
+        lip="#1E7A4C", cavity="#181014", eye="#151A24", shine="#F2F7FF",
+        tongue="#D9586E",
+        gold="#F1CD79", gold_d="#B88628", gem="#B0203A", fang="#EFE6C8",
+    ),
+}
+
+#: 岩石大号的壳体色（SPEC：Large 用 #5E646B）
+ROCK_JELLY_LARGE = "#5E646B"
+
+#: 档位参数（宽/高比例全部相对主体，不含顶芽）
+TIER = {
+    "small":  dict(eye_w=0.175, eye_h=0.122, eye_x=0.165, eye_slant=5.0,
+                   brow=0.0, pupil=0.0, mouth_w=0.175, mouth_h=0.130,
+                   teeth=0, lip=0.010, shine=1.00),
+    "medium": dict(eye_w=0.178, eye_h=0.106, eye_x=0.172, eye_slant=11.0,
+                   brow=0.90, pupil=0.0, mouth_w=0.285, mouth_h=0.135,
+                   teeth=0, lip=0.013, shine=1.00),
+    "large":  dict(eye_w=0.182, eye_h=0.098, eye_x=0.180, eye_slant=18.0,
+                   brow=1.20, pupil=0.55, mouth_w=0.400, mouth_h=0.150,
+                   teeth=5, lip=0.016, shine=0.75),
+    "boss":   dict(eye_w=0.192, eye_h=0.092, eye_x=0.186, eye_slant=22.0,
+                   brow=1.60, pupil=0.62, mouth_w=0.460, mouth_h=0.170,
+                   teeth=4, lip=0.019, shine=0.65),
+}
+
+
+# ---------------------------------------------------------------------------
+# 新原语：多环旋转体（八边形"圆润"体块的唯一来源）
+# ---------------------------------------------------------------------------
+
+def p_lathe(profile, n: int = 8, phase: float = math.pi / 8.0,
+            cap_bottom: bool = True, cap_top: bool = True):
+    """把 [(z, r), ...] 剖面绕 Z 旋成 n 边多环锥台堆。
+
+    与 `p_prism` 的区别：prism 只有上下两环且每次都封两个盖，叠 9 段就是 9 套
+    内部封盖（白送 100+ tri 还制造共面 z-fighting）。这里一次出完整旋体：
+    侧面 (环数−1)×n×2 tri + 上下两个盖。
+    """
+    verts, faces = [], []
+    for (z, r) in profile:
+        for k in range(n):
+            a = phase + TAU * k / n
+            verts.append((math.cos(a) * r, math.sin(a) * r, z))
+    rings = len(profile)
+    for i in range(rings - 1):
+        b0, b1 = i * n, (i + 1) * n
+        for k in range(n):
+            k2 = (k + 1) % n
+            # ★ 直接出**三角**而不是四边：旋体的侧面四边在 r0≠r1 时是**翘曲**的，
+            #   导出器会自己三角化并把那几个面标成平滑着色（实测 8/664 面漏网），
+            #   这里显式切开，三角数与四边完全一样（1 面 = 2 tri），但保证共面。
+            faces.append((b0 + k, b0 + k2, b1 + k2))
+            faces.append((b0 + k, b1 + k2, b1 + k))
+    if cap_bottom:
+        faces.append(tuple(range(n - 1, -1, -1)))
+    if cap_top:
+        base = (rings - 1) * n
+        faces.append(tuple(base + k for k in range(n)))
+    return verts, faces
+
+
+def _b_lathe(self, profile, n=8, phase=math.pi / 8.0, at=(0, 0, 0),
+             zone=MAT_MAIN, color=None, cap_bottom=True, cap_top=True):
+    return self.add(*p_lathe(profile, n, phase, cap_bottom, cap_top),
+                    zone=zone, color=color, matrix=mat_trs(at))
+
+
+Builder.lathe = _b_lathe
+
+
+# ---------------------------------------------------------------------------
+# 小工具：剖面取样 / 旋转体水滴 / 叶片
+# ---------------------------------------------------------------------------
+
+def _prof_r(profile, zf: float) -> float:
+    """在 [(z_frac, r_frac)] 剖面上按 z 线性插值半径（越界钳到端值）。"""
+    if zf <= profile[0][0]:
+        return profile[0][1]
+    for i in range(len(profile) - 1):
+        z0, r0 = profile[i]
+        z1, r1 = profile[i + 1]
+        if z0 <= zf <= z1:
+            t = 0.0 if z1 - z0 < 1e-9 else (zf - z0) / (z1 - z0)
+            return r0 + (r1 - r0) * t
+    return profile[-1][1]
+
+
+def _oct_r(W: float) -> float:
+    """八边形平面：让"平面"正好落在 ±W/2 所需的外接半径（cos22.5° = 0.92388）。"""
+    return (W * 0.5) / math.cos(math.pi / 8.0)
+
+
+def _slime_builder(name: str, mats: dict) -> Builder:
+    return Builder(name, mats=mats, slots=SLIME_SLOTS)
+
+
+def _droplet(b, at, r, h, color, zone=MAT_JELLY, n=6, rot=(0, 0, 0)):
+    """水滴（下鼓上收、尖端小平面）：6 边四环旋体 = 44 tri。"""
+    prof = [(0.0, r), (0.55 * h, r * 0.92), (0.86 * h, r * 0.46),
+            (h, r * 0.10)]
+    b.add(*p_lathe(prof, n=n), zone=zone, color=color,
+          matrix=mat_trs(at, rot))
+    return b
+
+
+def _leaf_blade(b, base, length, width, yaw, tilt, color, thick, zone=MAT_MAIN):
+    """方块叶片：XZ 平面叶形剖面沿 Y 挤出（10 面 = 16 tri）。
+
+    叶形剖面故意给 5 点（根宽→腰最宽→尖），因为 4 点会让叶子读成"菱形贴片"。
+    """
+    pts = [(-0.50 * width, 0.0), (0.50 * width, 0.0),
+           (0.44 * width, 0.40 * length), (0.06 * width, 1.00 * length),
+           (-0.40 * width, 0.34 * length)]
+    b.add(*p_extrude_xz(pts, -0.5 * thick, 0.5 * thick), zone=zone,
+          color=color, matrix=mat_trs(base, (tilt, 0.0, yaw)))
+    return b
+
+
+# ---------------------------------------------------------------------------
+# 壳体（每个元素一种"长得不一样"的体块）
+# ---------------------------------------------------------------------------
+
+def _body_water(b, W, H, D, pal, tier):
+    """水的"圆润"：八边旋体 + 外扩水裙 + 底部水洼。"""
+    R = _oct_r(W)
+    prof = [(0.000, 0.975), (0.055, 1.000), (0.150, 0.962),
+            (0.380, 0.950), (0.600, 0.912), (0.762, 0.818),
+            (0.878, 0.636), (0.950, 0.398), (1.000, 0.170)]
+    if tier == "large":
+        # 大号多一道腰线（"massive rounded wave-skirt dome"）
+        prof = [(0.000, 0.968), (0.050, 1.000), (0.120, 0.978),
+                (0.180, 0.996), (0.420, 0.960), (0.640, 0.912),
+                (0.800, 0.812), (0.900, 0.606), (0.960, 0.360),
+                (1.000, 0.150)]
+    b.add(*p_lathe([(z * H, r * R) for z, r in prof], n=8),
+          zone=MAT_JELLY, color=pal["jelly"])
+    # ★ 不再单独铺"水洼盘"：两块胶体在 z=0 共面会闪成一片砂纸（实测）。
+    #   外扩水裙已经在剖面里（0.000→0.055 从 0.975 撑到 1.000）。
+    return {"front": lambda zf: _prof_r(prof, zf) * D * 0.5,
+            "half_w": lambda zf: _prof_r(prof, zf) * W * 0.5,
+            "top": H}
+
+
+def _body_leaf(b, W, H, D, pal, tier):
+    """叶的"脆"：方正台阶 + 顶部收口；大号是三层厚台阶。
+
+    ★ 顶台阶必须收得够狠（0.70~0.78）。收少了就是一面"绿墙"：
+      半身特写只有 0.22H~1.18H 这一段，墙没有任何轮廓可读（实测第一版
+      整张头像是一片纯绿，只剩眼睛和嘴浮在上面）。
+    """
+    if tier == "large":
+        rows = ((0.00, 0.56, 1.000), (0.56, 0.86, 0.880), (0.86, 1.00, 0.700))
+    elif tier == "medium":
+        rows = ((0.00, 0.80, 1.000), (0.80, 1.00, 0.760))
+    else:
+        rows = ((0.00, 0.84, 1.000), (0.84, 1.00, 0.780))
+    for (z0, z1, k) in rows:
+        h = (z1 - z0) * H
+        b.add(*p_bevel_box(W * k, D * k, h, 0.020 * W * k), zone=MAT_JELLY,
+              color=pal["jelly"], matrix=mat_trs((0, 0, (z0 + z1) * 0.5 * H)))
+    # ★ 不要用"正面竖棱"当叶脉：256 px 上它读成两根电线杆（实测第一版）。
+    #   叶片要长在**轮廓**上 —— 见 _surface_leaf_plates()。
+
+    def _k(zf):
+        for (z0, z1, k) in rows:
+            if z0 <= zf <= z1:
+                return k
+        return rows[-1][2]
+    return {"front": lambda zf: 0.5 * D * _k(zf),
+            "half_w": lambda zf: 0.5 * W * _k(zf),
+            "top": H}
+
+
+def _surface_leaf_plates(b, W, H, D, pal, tier):
+    """叶的"外披叶"：围着上身挂一圈厚叶，专供半身特写读轮廓。
+
+    位置在 0.66~0.90H（正好是头像里眼睛到顶台阶那一段），
+    尖端朝上外斜 —— 与岩刺同一套逻辑：细节要长在剪影上，不要贴在正面。
+    """
+    n = {"small": 4, "medium": 6, "large": 8, "boss": 6}[tier]
+    for i in range(n):
+        a = math.radians(30.0 + 360.0 * i / float(n))
+        ca, sa = math.cos(a), math.sin(a)
+        zf = 0.66 + 0.20 * ((i * 43) % 100) / 100.0
+        px = 0.5 * W * 0.88 * sa
+        py = 0.5 * D * 0.88 * ca
+        yaw = math.degrees(a)
+        col = pal["leaf_dark"] if i % 2 == 0 else pal["leaf_hi"]
+        # 叶片挂在体表：根部朝内、叶尖朝上外（宽度收到 0.095W，否则 ±X 那两片
+        # 会把包围盒撑到 1.06 倍 —— 实测）
+        _leaf_blade(b, (px, py, zf * H), 0.135 * H, 0.095 * W,
+                    yaw - 90.0, -34.0, col, 0.045 * D)
+
+
+def _body_rock(b, W, H, D, pal, tier):
+    """岩的"凿"：上窄下宽的棱台 + 顶盖收口 + 两块削面。
+
+    ★ 主体只有 0.88W：岩刺要**戳出轮廓**才有"粗粝"感，主体自己就得先让出 12%。
+    """
+    jc = ROCK_JELLY_LARGE if tier == "large" else pal["jelly"]
+    cw, cd = 0.880 * W, 0.880 * D
+    hc = 0.940 * H
+    b.add(*p_taper_box(cw, cd, 0.905 * cw, 0.905 * cd, 0.0, hc),
+          zone=MAT_JELLY, color=jc)
+    b.add(*p_taper_box(0.905 * cw, 0.905 * cd, 0.680 * cw, 0.680 * cd,
+                       hc, H), zone=MAT_JELLY, color=jc)
+    # 顶部斜削块（让它读成"被凿出来的"而不是"拉伸的盒子"）
+    b.add(*p_wedge(0.52 * cw, 0.30 * cd, H * 0.985, 0.030 * H,
+                   ridge_axis="X"), zone=MAT_JELLY, color=jc,
+          matrix=mat_trs((0.16 * cw, -0.10 * cd, 0)))
+
+    def _k(zf):
+        if zf <= 0.94:
+            return 1.0 - 0.095 * (zf / 0.94)
+        return 0.905 - (0.905 - 0.680) * ((zf - 0.94) / 0.06)
+    return {"front": lambda zf: 0.5 * cd * _k(zf),
+            "half_w": lambda zf: 0.5 * cw * _k(zf),
+            "top": H}
+
+
+def _body_boss(b, W, H, D, pal, tier):
+    """老大的"王"：鼓形八边体 + 双道裙边（皇家果冻的体量感）。"""
+    R = _oct_r(W)
+    prof = [(0.000, 0.975), (0.045, 1.000), (0.110, 0.985),
+            (0.320, 0.968), (0.600, 0.946), (0.780, 0.876),
+            (0.900, 0.700), (0.960, 0.470), (1.000, 0.300)]
+    b.add(*p_lathe([(z * H, r * R) for z, r in prof], n=8),
+          zone=MAT_JELLY, color=pal["jelly"])
+    return {"front": lambda zf: _prof_r(prof, zf) * D * 0.5,
+            "half_w": lambda zf: _prof_r(prof, zf) * W * 0.5,
+            "top": H}
+
+
+BODY_BUILDERS = {"water": _body_water, "leaf": _body_leaf,
+                 "rock": _body_rock, "boss": _body_boss}
+
+
+# ---------------------------------------------------------------------------
+# 脸：眼（含瞳/高光/眉）+ 嘴（真凹腔 + 唇沿 + 牙）
+# ---------------------------------------------------------------------------
+
+def _slime_eyes(b, b_glow, W, H, D, pal, tier, body):
+    """两只眼：深色眼块（主体）+ 白色高光点 + 可选发光瞳（自发光）+ 可选眉。
+
+    ★ 三条尺寸纪律（第一版全踩过）：
+      1. **不许凸出成抽屉**：眼块厚度压到 0.030D，前脸只在体表外 1cm；
+      2. 眼要"宽扁"而不是"圆方块"：宽 0.17W、高 0.10H，倒角 0.42 取圆；
+      3. 高光是一枚**小方点**（0.26 眼宽），不是横条 —— 横条会读成"眯眼"。
+    """
+    t = TIER[tier]
+    ez = 0.615 * H
+    fy = body["front"](ez / H)
+    ew, eh = t["eye_w"] * W, t["eye_h"] * H
+    ed = 0.026 * D
+    ex = t["eye_x"] * W
+    y_front = fy + 0.006 * D          # 眼块前脸：体表外 6mm（超过 1cm 就读成"戴风镜"）
+    for s in (-1, 1):
+        x = s * ex
+        rot = (0.0, -s * t["eye_slant"], 0.0)
+        # 眼块（大倒角 = 圆润的"果冻眼"）
+        b.add(*p_bevel_box(ew, ed, eh, 0.42 * min(ew, eh)), zone=MAT_MAIN,
+              color=pal["eye"], matrix=mat_trs((x, y_front - ed * 0.5, ez), rot))
+        # 白色高光点：**上内侧**、小方点 —— 放中间会读成"猪鼻子"，放外侧会读成"眯眼"。
+        # ★ 必须压在**瞳孔之前**（+0.012D）：和瞳孔同层时高光会被瞳块整个盖住，
+        #   大号/老大的眼就只剩两块死黄（实测）。
+        sw = ew * 0.24 * max(t["shine"], 0.45)
+        b.add(*p_box(sw, 0.010 * D, eh * 0.26), zone=MAT_MAIN,
+              color=pal["shine"],
+              matrix=mat_trs((x - s * ew * 0.24, y_front + 0.012 * D,
+                              ez + eh * 0.26), rot))
+        # 发光瞳（大号/老大）：压在眼块前，比眼块小一圈（留一圈黑眼白，否则读成"黄方块"）
+        if t["pupil"] > 0.0:
+            pw = ew * 0.34
+            ph = eh * (0.56 if tier == "large" else 0.52)
+            b_glow.add(*p_bevel_box(pw, 0.016 * D, ph, 0.3 * min(pw, ph)),
+                       zone=MAT_GLOW, color=(1.0, 1.0, 1.0),
+                       matrix=mat_trs((x, y_front + 0.006 * D,
+                                       ez - eh * 0.02), rot))
+        # 眉毛（中/大/老大）：内端压低的斜梁 —— "凶"靠它，不靠眼睛。
+        # ★ 必须**压住眼块上沿**（不是浮在眼睛上方）：256 px 上悬空的横条
+        #   只会读成"贴了两条黑胶布"。
+        if t["brow"] > 0.0:
+            bw = ew * (1.02 + 0.35 * (t["brow"] - 0.8))
+            bh = eh * 0.34 * t["brow"]
+            bz = ez + eh * 0.44 + bh * 0.35
+            b.add(*p_bevel_box(bw, 0.026 * D, bh, 0.3 * bh), zone=MAT_MAIN,
+                  color="#14100C",
+                  matrix=mat_trs((x + s * ew * 0.05, y_front - 0.002 * D, bz),
+                                 (0.0, -s * (t["eye_slant"] + 9.0), 0.0)))
+
+
+def _slime_mouth(b, W, H, D, pal, tier, body, element):
+    """3D 雕刻嘴：凹腔（后小前大的棱台）+ 唇沿 +（大号/老大）牙。
+
+    凹腔为什么用 `p_frustum_y` 而不是贴一块黑片：
+      前壁对齐体表、后壁缩到 0.62 宽 —— 30° 方位角下能看到一侧内壁，
+      这 12 tri 就是"这张嘴是凹进去的"全部证据。
+
+    ★ 唇沿的明度是这张脸"假不假"的分水岭：第一版用了比壳体更亮的颜色 +
+      0.02W 的粗梁，结果读成"一块电视屏幕"。现在唇沿**比壳体暗**、上半圈细、
+      下颌那一道粗 —— 暗框把黑腔围住，才是"嘴"。
+    """
+    t = TIER[tier]
+    mz = 0.425 * H
+    fy = body["front"](mz / H)
+    mw, mh = t["mouth_w"] * W, t["mouth_h"] * H
+    tilt = 0.0 if tier in ("small", "boss") else (5.0 if tier == "medium" else 7.0)
+    base = mat_trs((0.0, fy, mz), (0.0, tilt, 0.0))
+
+    # 凹腔：前壁在体表外 8mm（盖住壳体），后壁缩进去 0.12D 并下沉（下颌）。
+    # ★ open0=True：**不封腔口**，否则里面的舌头/獠牙全被那块黑板挡住。
+    b.add(*p_frustum_y(mw, mh, mw * 0.60, mh * 0.50,
+                       0.008 * D, -0.120 * D, 0.0, -0.030 * H,
+                       open0=True),
+          zone=MAT_MAIN, color=pal["cavity"], matrix=base)
+    # 唇沿：上唇细、下唇（下颌）粗，左右各一小段
+    lw = t["lip"] * W
+    ld = 0.024 * D
+    b.add(*p_box(mw + 1.4 * lw, ld, lw * 0.70), zone=MAT_MAIN,
+          color=pal["lip"], matrix=base @ mat_trs((0.0, ld * 0.34,
+                                                  mh * 0.5 + lw * 0.30)))
+    b.add(*p_bevel_box(mw + 1.9 * lw, ld, lw * 1.55, 0.3 * lw), zone=MAT_MAIN,
+          color=pal["lip"], matrix=base @ mat_trs((0.0, ld * 0.34,
+                                                   -mh * 0.5 - lw * 0.62)))
+    for s in (-1, 1):
+        b.add(*p_box(lw * 0.72, ld, mh * 0.92), zone=MAT_MAIN, color=pal["lip"],
+              matrix=base @ mat_trs((s * (mw * 0.5 + lw * 0.30), ld * 0.34,
+                                     0.0)))
+    # 舌头（压在腔底、比腔口窄一圈）：256 px 上"黑腔里有一块亮色"就是嘴，
+    # 没有它，唇沿 + 黑块永远读成"一块电视屏幕"。
+    b.add(*p_bevel_box(mw * 0.70, 0.070 * D, mh * 0.34, 0.020 * W),
+          zone=MAT_MAIN, color=pal.get("tongue", "#C4586B"),
+          matrix=base @ mat_trs((0.0, -0.026 * D, -mh * 0.32)))
+
+    # 牙：岩=灰岩棱牙 / 叶=藤刺 / 水=涌浪齿 / 老大=4 颗象牙獠牙
+    n = t["teeth"]
+    if element == "boss":
+        # 老大：4 颗粗短方块獠牙（上两颗朝下、下两颗朝上），象牙白
+        fw, fd, fh = mw * 0.115, 0.070 * D, mh * 0.60
+        for s in (-1, 1):
+            for zz, down in ((mh * 0.30, True), (-mh * 0.30, False)):
+                m = base @ mat_trs((s * mw * 0.28, -0.030 * D, zz),
+                                   (180.0 if down else 0.0, 0.0, 0.0))
+                b.add(*p_taper_box(fw, fd, fw * 0.18, fd * 0.32, 0.0, fh),
+                      zone=MAT_MAIN, color=pal["fang"], matrix=m)
+    elif n > 0:
+        tw = mw / (n * 1.9)
+        th = mh * 0.34
+        col = {"rock": pal.get("rock_l", "#B4BCC4"),
+               "leaf": pal.get("leaf_hi", "#78C846"),
+               "water": pal.get("jelly_hi", "#66C8FF")}.get(
+                   element, pal.get("jelly_hi", "#FFFFFF"))
+        for i in range(n):
+            u = (i + 0.5) / n - 0.5
+            for zz, down in ((mh * 0.40, True), (-mh * 0.40, False)):
+                m = base @ mat_trs((u * mw * 0.86, -0.018 * D, zz),
+                                   (180.0 if down else 0.0, 0.0, 0.0))
+                b.add(*p_taper_box(tw, 0.050 * D, tw * 0.18, 0.030 * D,
+                                   0.0, th), zone=MAT_MAIN, color=col,
+                      matrix=m)
+
+
+# ---------------------------------------------------------------------------
+# 顶元素签名（水：水滴冠 / 叶：顶芽 / 岩：晶棱 / 老大：金冠）
+# ---------------------------------------------------------------------------
+
+def _top_water(b, W, H, D, pal, tier):
+    n = {"small": 1, "medium": 2, "large": 3, "boss": 3}[tier]
+    base_z = H * 0.985
+    _droplet(b, (0.0, 0.0, base_z), 0.105 * W, 0.075 * H, pal["jelly_hi"],
+             n=6)
+    if n >= 2:
+        for s in (-1, 1):
+            _droplet(b, (s * 0.215 * W, s * 0.06 * D, base_z - 0.010 * H),
+                     0.062 * W, 0.048 * H, pal["jelly_hi"], n=6,
+                     rot=(0.0, s * 18.0, 0.0))
+    if n >= 3:
+        for s in (-1, 1):
+            _droplet(b, (s * 0.330 * W, -s * 0.10 * D, base_z - 0.020 * H),
+                     0.044 * W, 0.032 * H, pal["jelly_hi"], n=6,
+                     rot=(0.0, s * 30.0, 0.0))
+
+
+def _top_leaf(b, W, H, D, pal, tier):
+    """顶芽：2 / 3 / 5 片叶子（大号是"mini canopy"）。"""
+    sets = {"small": ((-30.0, 30.0),), "medium": ((-40.0, 0.0, 40.0),),
+            "large": ((-62.0, -32.0, 0.0, 32.0, 62.0),),
+            "boss": ((-62.0, -32.0, 0.0, 32.0, 62.0),)}
+    yaws = sets[tier][0]
+    L = {"small": 0.150, "medium": 0.190, "large": 0.230,
+         "boss": 0.190}[tier] * H
+    wd = 0.22 * W
+    for i, yaw in enumerate(yaws):
+        up = 1.0 if i % 2 == 0 else 0.86
+        _leaf_blade(b, (0.04 * W * math.sin(math.radians(yaw * 1.7)), 0.0,
+                        H * 0.975), L * up, wd, yaw, -22.0 - 6.0 * (i % 2),
+                    pal["leaf_hi"] if i % 2 == 0 else pal["leaf_dark"],
+                    0.052 * D)
+
+
+def _top_rock(b, W, H, D, pal, tier):
+    """晶棱：从顶盖斜着戳上去的 3 / 5 根棱柱。"""
+    n = {"small": 3, "medium": 4, "large": 6, "boss": 6}[tier]
+    for i in range(n):
+        a = -70.0 + 140.0 * (i / float(max(n - 1, 1)))
+        rad = math.radians(a)
+        base = (0.16 * W * math.sin(rad), 0.12 * D * math.cos(rad), H * 0.985)
+        tip = (base[0] + 0.30 * W * math.sin(rad),
+               base[1] + 0.26 * D * math.cos(rad), H + (0.10 + 0.05 * (i % 2)) * H * 0.22)
+        b.beam(base, tip, 0.052 * W, n=4, phase=math.pi / 4, r_top=0.006 * W,
+               color=pal["rock_l"] if i % 2 else pal["rock_m"])
+
+
+def _top_boss(b, W, H, D, pal):
+    """金铁王冠：8 边冠箍 + 8 根长短相间的冠齿 + 前额赤晶。
+
+    总高占比：0.950（起）+ 0.100（箍）+ 0.100（齿）+ 0.015（齿尖球）= 1.161H，
+    所以老大的主体占比是 1/1.161 = 0.861（生成器里按这个数核对）。
+    """
+    R = _oct_r(W)
+    z0 = H * 0.950
+    band_h = 0.100 * H
+    b.ring(8, 0.300 * R, 0.372 * R, z0, z0 + band_h, phase=math.pi / 8,
+           zone=MAT_MAIN, color=pal["gold"])
+    # 冠箍下缘的暗金压条
+    b.ring(8, 0.296 * R, 0.380 * R, z0 - 0.020 * H, z0,
+           phase=math.pi / 8, zone=MAT_MAIN, color=pal["gold_d"])
+    for k in range(8):
+        a = math.pi / 8 + TAU * k / 8
+        px, py = math.cos(a), math.sin(a)
+        tall = 1.0 if k % 2 == 0 else 0.62
+        hh = (0.100 * tall) * H
+        wd = 0.105 * W
+        # 冠齿：从箍顶往外上方戳
+        c = (px * 0.335 * R, py * 0.335 * R, z0 + band_h)
+        b.add(*p_taper_box(wd, 0.070 * D, wd * 0.42, 0.040 * D, 0.0, hh),
+              zone=MAT_MAIN, color=pal["gold"],
+              matrix=mat_trs(c, (-14.0 * py, 14.0 * px, 0.0)))
+        # 齿尖小金球
+        b.bvbox(0.030 * W, 0.030 * D, 0.030 * W, bevel=0.006,
+                at=(c[0] + px * 0.008 * W, c[1] + py * 0.008 * W,
+                    c[2] + hh * 0.96), color=pal["gold_d"])
+    # 前额赤晶（朝 +Y）
+    b.add(*p_cone(4, 0.052 * W, 0.0, 0.040 * D), zone=MAT_MAIN,
+          color=pal["gem"],
+          matrix=mat_trs((0.0, 0.345 * R, z0 + band_h * 0.5), (90.0, 0.0, 45.0)))
+
+
+# ---------------------------------------------------------------------------
+# 体内悬浮件（core_float）
+# ---------------------------------------------------------------------------
+
+def _core_water(b, W, H, D, pal, tier):
+    """体内气泡群 + 中央水核。
+
+    ★ 气泡一律收在 |x| ≤ 0.14W 的**中轴带**里。理由不是审美：
+      半身特写的"保护区"要求气泡完整在画内，一颗跑到 0.23W 的气泡
+      会把 fill 从 0.96 顶到 0.79（实测），整张头像跟着缩水 18%。
+    """
+    n = {"small": 3, "medium": 6, "large": 9, "boss": 6}[tier]
+    if tier in ("medium", "large"):
+        b.add(*p_bevel_box(0.26 * W, 0.20 * D, 0.26 * H, 0.045 * W),
+              zone=MAT_GLOW, color=(1.0, 1.0, 1.0),
+              matrix=mat_trs((0.0, 0.02 * D, 0.50 * H), (0.0, 22.0, 0.0)))
+    spots = [(0.00, 0.02, 0.58, 0.115), (-0.10, 0.10, 0.44, 0.088),
+             (0.09, -0.06, 0.66, 0.078), (0.05, 0.14, 0.38, 0.060),
+             (-0.07, -0.12, 0.72, 0.066), (0.12, 0.06, 0.52, 0.058),
+             (-0.13, 0.00, 0.60, 0.050), (0.02, -0.14, 0.80, 0.046),
+             (-0.04, 0.16, 0.30, 0.042)]
+    for i in range(min(n, len(spots))):
+        (fx, fy, fz, fs) = spots[i]
+        sz = fs * W
+        # 方块气泡（12 tri）而不是倒角盒（44 tri）：大号 9 颗港式差 290 tri，
+        # 而 256 px 上"倒角"根本看不见 —— 面数的钱要花在脸和岩刺上。
+        b.add(*p_box(sz, sz * 0.9, sz), zone=MAT_GLOW,
+              color=(1.0, 1.0, 1.0),
+              matrix=mat_trs((fx * W, fy * D, fz * H),
+                             (0.0, 18.0 + 11.0 * i, 12.0 * i)))
+
+
+def _core_leaf(b, W, H, D, pal, tier):
+    """体内悬浮叶 + 小枝 + 生物微光心（全部收在中轴带，见 _core_water 的注释）。"""
+    n = {"small": 3, "medium": 5, "large": 8, "boss": 8}[tier]
+    spots = [(-0.07, 0.06, 0.52, 20.0), (0.08, 0.02, 0.63, -28.0),
+             (0.02, -0.10, 0.74, 12.0), (-0.11, -0.04, 0.66, 40.0),
+             (0.10, 0.10, 0.46, -16.0), (-0.03, 0.12, 0.58, 32.0),
+             (0.12, -0.06, 0.70, -38.0), (-0.09, 0.08, 0.80, 8.0)]
+    for i in range(min(n, len(spots))):
+        (fx, fy, fz, tilt) = spots[i]
+        _leaf_blade(b, (fx * W, fy * D, fz * H), 0.17 * H, 0.13 * W,
+                    18.0 * (i % 3) - 18.0, tilt,
+                    pal["leaf_dark"] if i % 2 == 0 else pal["leaf_hi"],
+                    0.045 * D, zone=MAT_MAIN)
+    # 小枝（两根，斜穿体内）
+    for (x0, y0, z0, x1, y1, z1) in ((-0.09, 0.04, 0.44, 0.06, -0.02, 0.66),
+                                     (0.04, -0.08, 0.58, 0.10, 0.06, 0.44)):
+        b.beam((x0 * W, y0 * D, z0 * H), (x1 * W, y1 * D, z1 * H),
+               0.022 * W, n=4, phase=math.pi / 4, r_top=0.012 * W,
+               color=pal["twig"])
+    # 生物微光心（在体内正中，尺寸随档位）
+    hs = {"small": 0.16, "medium": 0.20, "large": 0.24, "boss": 0.24}[tier]
+    b.add(*p_bevel_box(hs * W, hs * D * 0.8, hs * W * 1.1, 0.03 * W),
+          zone=MAT_GLOW, color=(1.0, 1.0, 1.0),
+          matrix=mat_trs((0.0, 0.0, 0.52 * H), (0.0, 18.0, 0.0)))
+
+
+def _core_rock(b, W, H, D, pal, tier):
+    """琥珀矿核：八面体（两个四棱锥对拼）+ 碎晶。"""
+    s = {"small": 0.17, "medium": 0.22, "large": 0.26, "boss": 0.26}[tier]
+    h = s * W
+    cz = 0.50 * H
+    for k in (-1, 1):
+        b.add(*p_cone(4, 0.62 * h, 0.0, k * 0.85 * h), zone=MAT_GLOW,
+              color=(1.0, 1.0, 1.0),
+              matrix=mat_trs((0.0, 0.0, cz), (0.0, 0.0, 45.0)))
+    # 内核外面挂 3 块不发光碎晶（把"矿"读出来）
+    for i, (fx, fy, fz, fs) in enumerate(((-0.10, 0.08, 0.62, 0.055),
+                                          (0.11, -0.05, 0.44, 0.048),
+                                          (0.02, 0.10, 0.72, 0.040))):
+        b.add(*p_cone(4, fs * W, 0.0, 0.11 * W), zone=MAT_MAIN,
+              color=pal["rock_l"] if i % 2 else pal["rock_m"],
+              matrix=mat_trs((fx * W, fy * D, fz * H), (24.0 * i, 18.0, 30.0 * i)))
+
+
+def _core_boss(b, W, H, D, pal, tier=None):
+    """双生核 + 皇家藤蔓。"""
+    for s in (-1, 1):
+        b.add(*p_bevel_box(0.18 * W, 0.15 * D, 0.24 * H, 0.032 * W),
+              zone=MAT_GLOW, color=(1.0, 1.0, 1.0),
+              matrix=mat_trs((s * 0.15 * W, 0.02 * D, 0.48 * H),
+                             (0.0, s * 24.0, 0.0)))
+    for (x0, y0, z0, x1, y1, z1) in (
+            (-0.16, 0.08, 0.30, 0.07, -0.04, 0.62),
+            (0.15, -0.06, 0.66, -0.04, 0.08, 0.40),
+            (0.0, 0.12, 0.36, 0.0, -0.10, 0.70)):
+        b.beam((x0 * W, y0 * D, z0 * H), (x1 * W, y1 * D, z1 * H),
+               0.024 * W, n=4, phase=math.pi / 4, r_top=0.010 * W,
+               color=pal["gold_d"])
+
+
+# ---------------------------------------------------------------------------
+# 表面件（水珠 / 岩刺）
+# ---------------------------------------------------------------------------
+
+def _surface_water_beads(b, W, H, D, pal, tier, body):
+    """贴着壳体上部的几颗水珠（绑 body_squash，跟着壳一起挤）。
+
+    ★ 水珠必须在**上半个身子**且比壳体最大的地方收进来一点：
+      放在腰最宽处 + 朝外一伸，包围盒立刻胖 5%（实测 0.88 → 0.9265）。
+    """
+    n = {"small": 3, "medium": 5, "large": 6, "boss": 6}[tier]
+    ln = 0.052 * W
+    for i in range(n):
+        u = i / float(max(n - 1, 1))
+        a = -52.0 + 104.0 * u
+        rad = math.radians(a)
+        zf = 0.50 + 0.22 * ((i * 41) % 100) / 100.0
+        hw = body["half_w"](zf) * 0.94
+        fd = body["front"](zf) * 0.94
+        _droplet(b, (hw * math.sin(rad), fd * math.cos(rad), zf * H),
+                 0.030 * W, ln, pal["jelly_hi"], n=6,
+                 rot=(90.0, 0.0, 180.0 - a))
+
+
+def _surface_rock_spikes(b, W, H, D, pal, tier):
+    """表面岩刺：从体表斜着扎出去，构成"粗粝"的剪影。
+
+    ★ 三条尺寸纪律（每条都是量出来的）
+      1. **四根正方位主刺**（+X/−X/+Y/−Y）尖端正好落在 0.5W/0.5D ——
+         SPEC 表里岩石比同档水/叶大 2%，那 2% 就是留给岩刺的余量；
+         只按均分角度铺时，n=4 恰好没有一根落在 ±Y 上，包围盒被量短 12%。
+      2. 其余斜刺尖端收到 0.47，不参与撑包围盒。
+      3. 起点 0.40 半径（壳面 0.44）：刺根埋在壳里，只有尖端才读得到。
+    """
+    n = {"small": 4, "medium": 7, "large": 11, "boss": 11}[tier]
+    card = ((1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0))
+    dirs = [(ux, uy, 0.500) for (ux, uy) in card]
+    extra = max(0, n - 4)
+    for k in range(extra):
+        a = math.radians(45.0 + 360.0 * k / float(max(extra, 1)))
+        dirs.append((math.sin(a), math.cos(a), 0.470))
+    for i, (ux, uy, reach) in enumerate(dirs):
+        zf = 0.30 + 0.52 * ((i * 37) % 100) / 100.0
+        # 系数是**全宽的分数**：起点 0.40W（壳面在 0.44W 内侧），
+        # 尖端 reach×W（reach=0.50 → 正好半宽 = 包围盒边缘）
+        bx, by = 0.40 * W * ux, 0.40 * D * uy
+        tx, ty = reach * W * ux, reach * D * uy
+        lift = 0.62 * (math.hypot(tx - bx, ty - by))
+        col = (pal["rock_l"], pal["rock_m"], pal["rock_d"])[i % 3]
+        b.beam((bx, by, zf * H), (tx, ty, zf * H + lift),
+               (0.050 + 0.012 * (i % 3)) * W, n=4, phase=math.pi / 4,
+               r_top=0.006 * W, color=col)
+
+
+# ---------------------------------------------------------------------------
+# 总装：一件史莱姆 = body_squash 一个 Builder + core_float 一个 Builder
+# ---------------------------------------------------------------------------
+
+def build_slime(element: str, tier: str, W: float, H_total: float, D: float,
+                mats: dict, opts: dict = None) -> dict:
+    """建一件史莱姆的几何。**不建骨架、不绑定、不导出**。
+
+    参数
+    ----
+    element  : "water" / "leaf" / "rock" / "boss"
+    tier     : "small" / "medium" / "large" / "boss"
+    W, D     : 成品包围盒宽 / 深（m）
+    H_total  : 成品总高（含顶芽/王冠）；胶体主体高度由元素的高占比反算
+    mats     : `create_slime_materials()` 的三槽
+    opts     : body_frac（胶体占总高比例）等覆盖项
+
+    返回
+    ----
+    {"body_squash": Builder, "core_float": Builder,
+     "info": {"H_body", "front", "half_w", "top_z"}}
+    """
+    opts = opts or {}
+    pal = SLIME_PAL[element]
+    # 主体高度占比 = 1 / (1 + 顶元素签名在主体之上的"净高比")，见各 _top_* 的几何
+    body_frac = float(opts.get("body_frac", {
+        "water": 0.943, "leaf": 0.869, "rock": 0.968, "boss": 0.861}[element]))
+    H = H_total * body_frac
+
+    bo = _slime_builder("slime_body", mats)
+    co = _slime_builder("slime_core", mats)
+
+    body = BODY_BUILDERS[element](bo, W, H, D, pal, tier)
+
+    # 表面件（水珠 / 岩刺 / 外披叶）—— 全部绑 body_squash
+    if element == "water":
+        _surface_water_beads(bo, W, H, D, pal, tier, body)
+    elif element == "rock":
+        _surface_rock_spikes(bo, W, H, D, pal, tier)
+    elif element == "leaf":
+        _surface_leaf_plates(bo, W, H, D, pal, tier)
+
+    # 脸（每件都有眼 + 嘴，没有例外）
+    _slime_eyes(bo, co, W, H, D, pal, tier, body)
+    _slime_mouth(bo, W, H, D, pal, tier, body, element)
+
+    # 顶元素签名
+    if element == "water":
+        _top_water(bo, W, H, D, pal, tier)
+    elif element == "leaf":
+        _top_leaf(bo, W, H, D, pal, tier)
+    elif element == "rock":
+        _top_rock(bo, W, H, D, pal, tier)
+    else:
+        _top_boss(bo, W, H, D, pal)
+
+    # 体内悬浮件（绑 core_float）
+    CORE_BUILDERS = {"water": _core_water, "leaf": _core_leaf,
+                     "rock": _core_rock, "boss": _core_boss}
+    CORE_BUILDERS[element](co, W, H, D, pal, tier)
+
+    return {"body_squash": bo, "core_float": co,
+            "info": {"H_body": H, "H_total": H_total,
+                     "front": body["front"], "top_z": H}}
 
 
 if __name__ == "__main__":

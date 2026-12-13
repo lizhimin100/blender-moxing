@@ -84,6 +84,12 @@ BONES = {"unit": (25, 25), "gnoll": (26, 27), "cavalry": (41, 41),
 SLOTS_KNOWN = ("主体", "team", "team_trim", "自发光")
 SLOTS_REQUIRE_TEAM = ("team",)             # team 槽必须存在的种类除外：史莱姆
 
+#: ★ Batch 2.3：史莱姆的三槽（没有 team —— 史莱姆不吃阵营色，
+#: 队伍色面积门禁对 slime 整类豁免，见 TEAM_AREA_EXEMPT）
+SLIME_SLOTS = ("主体", "主体_透明", "自发光")
+SLIME_BONE_NAMES = ("root", "body_squash", "core_float")
+SLIME_ANIM_NAMES = ("idle", "walk", "attack", "hurt", "death")
+
 TEAM_AREA_HARD = (0.05, 0.22)              # 硬区间
 TEAM_AREA_SWEET = (0.10, 0.18)             # 舒适区（越界只印提示）
 TEAM_AREA_EXEMPT = ("slime",)
@@ -368,13 +374,23 @@ def eval_team_area(ratio: float, kind: str):
 
 
 def eval_slots(slots, kind: str):
-    """材质槽判定 → (ok, problems)。严格子集 + team 必填（史莱姆除外）。"""
+    """材质槽判定 → (ok, problems)。严格子集 + team 必填（史莱姆除外）。
+
+    ★ Batch 2.3：史莱姆换用三槽 {主体, 主体_透明, 自发光}，且三槽**必须齐全**：
+      没有 `主体_透明` 就没有胶体壳，没有 `自发光` 就没有体内气泡/瞳孔，
+      两者缺一都不是这只怪，是"换色的方块"。
+    """
+    allowed = SLIME_SLOTS if kind == "slime" else SLOTS_KNOWN
     problems = []
-    unknown = sorted(s for s in slots if s not in SLOTS_KNOWN)
+    unknown = sorted(s for s in slots if s not in allowed)
     if unknown:
         problems.append("未知材质槽 %s（只认 %s）"
-                        % (unknown, "/".join(SLOTS_KNOWN)))
-    if kind not in TEAM_AREA_EXEMPT and not any(s in slots for s in SLOTS_REQUIRE_TEAM):
+                        % (unknown, "/".join(allowed)))
+    if kind == "slime":
+        for need in SLIME_SLOTS:
+            if need not in slots:
+                problems.append("史莱姆缺槽 %s（三槽必须齐全）" % need)
+    elif not any(s in slots for s in SLOTS_REQUIRE_TEAM):
         problems.append("缺 team 槽（队伍色必须走 team，不能画死在贴图里）")
     return (not problems), problems
 
@@ -879,9 +895,118 @@ def check_weapon_grip_lock(b, kind, limit: float = 0.04, enable: bool = True):
                  "握点锁 %s ≤ %.3f m" % (txt, limit), data)
 
 
+# ------------------------------------------------------------------ 史莱姆专属契约
+
+def check_slime_contract(b, glb_path):
+    """**SLIME_CONTRACT**：3 骨弹性挤压 + 5 动作 + idle 中立 + 透明材质 GLB 真值。
+
+    为什么这些必须进硬门禁（每一条都对应一次翻车）
+    ------------------------------------------------------------
+    1. **骨名精确**：`root / body_squash / core_float` 是三段挤压的分工边界
+       （根不漂 / 壳整体压 / 内核独立浮）。多一根少一根，引擎里的挤压就散架。
+    2. **动作名精确**：`idle/walk/attack/hurt/death` 是游戏侧的接线契约，
+       多一个 `idle.001` 就是一条永远不会被播放的轨道。
+    3. **idle 第 0 帧 = 中立 (1,1,1)**：半身特写锁死这一帧；这里一旦有挤压，
+       头像和游戏里的待机就不是同一只怪（而且会连带把取景算歪）。
+    4. **透明材质必须写进 GLB**：Blender 里的 `alpha` 只影响视口，
+       真正进 Godot 的是 `alphaMode: BLEND` + `baseColorFactor.a` + 不写 doubleSided。
+       这三条任一不成立，Forward+ 里就是"一块不透明的蓝砖"或"闪成噪点的双面壳"。
+    """
+    import mathutils
+    problems = []
+    data = {}
+
+    # ---- 1) 骨名 ----
+    names = [bn.name for bn in b.armature.data.bones] if b.armature else []
+    data["bones"] = names
+    if sorted(names) != sorted(SLIME_BONE_NAMES):
+        problems.append("骨骼必须正好是 %s，实得 %s"
+                        % ("/".join(SLIME_BONE_NAMES), "/".join(names) or "<无>"))
+
+    # ---- 2) 动作名 ----
+    acts = sorted({a.name.split(".")[0] for a in bpy.data.actions})
+    data["actions"] = acts
+    if acts != sorted(SLIME_ANIM_NAMES):
+        problems.append("动作必须正好是 %s，实得 %s"
+                        % ("/".join(SLIME_ANIM_NAMES), "/".join(acts) or "<无>"))
+
+    # ---- 3) idle 第 0 帧中立 ----
+    pb = b.armature.pose.bones.get("body_squash") if b.armature else None
+    if pb is not None:
+        ws.pose_armature(b.armature, ["idle"], 0.0)
+        sc = [float(v) for v in pb.scale]
+        lc = [float(v) for v in pb.location]
+        data["idle_f0_scale"] = [round(v, 4) for v in sc]
+        data["idle_f0_loc"] = [round(v, 4) for v in lc]
+        if max(abs(v - 1.0) for v in sc) > 0.02:
+            problems.append("idle 第 0 帧 body_squash 缩放 %s ≠ (1,1,1)"
+                            % [round(v, 3) for v in sc])
+        if max(abs(v) for v in lc) > 0.01:
+            problems.append("idle 第 0 帧 body_squash 位移 %s ≠ 0"
+                            % [round(v, 3) for v in lc])
+        for p in b.armature.pose.bones:
+            p.matrix_basis = mathutils.Matrix.Identity(4)
+        bpy.context.view_layer.update()
+
+    # ---- 4) GLB 材质真值（文件层）----
+    j = glb_json(glb_path)
+    mats = {m.get("name"): m for m in (j.get("materials") or [])}
+    jelly = mats.get("主体_透明") or {}
+    main = mats.get("主体") or {}
+    glow = mats.get("自发光") or {}
+    data["glb_materials"] = sorted(mats)
+
+    jf = (jelly.get("pbrMetallicRoughness") or {}).get("baseColorFactor") or [1, 1, 1, 1]
+    j_alpha = float(jf[3]) if len(jf) > 3 else 1.0
+    j_mode = jelly.get("alphaMode", "OPAQUE")
+    j_double = bool(jelly.get("doubleSided", False))
+    j_rough = float((jelly.get("pbrMetallicRoughness") or {}).get("roughnessFactor", 0.5))
+    data["jelly"] = {"alphaMode": j_mode, "alpha": round(j_alpha, 3),
+                     "doubleSided": j_double, "roughness": round(j_rough, 3)}
+    if not jelly:
+        problems.append("GLB 里没有 `主体_透明` 材质")
+    else:
+        if j_mode != "BLEND":
+            problems.append("主体_透明 alphaMode=%s（必须 BLEND）" % j_mode)
+        if not (0.55 <= j_alpha <= 0.75):
+            problems.append("主体_透明 alpha=%.3f 不在 0.55~0.75" % j_alpha)
+        if j_double:
+            problems.append("主体_透明 doubleSided=true（必须背面剔除：BLEND+双面=双向壳闪烁）")
+        if abs(j_rough - 0.20) > 0.08:
+            problems.append("主体_透明 roughness=%.2f ≠ 0.20" % j_rough)
+
+    if main:
+        m_mode = main.get("alphaMode", "OPAQUE")
+        mf = (main.get("pbrMetallicRoughness") or {}).get("baseColorFactor") or [1, 1, 1, 1]
+        m_a = float(mf[3]) if len(mf) > 3 else 1.0
+        data["main"] = {"alphaMode": m_mode, "alpha": round(m_a, 3)}
+        if m_mode != "OPAQUE" or abs(m_a - 1.0) > 1e-3:
+            problems.append("主体 必须不透明（实得 %s / alpha=%.3f）" % (m_mode, m_a))
+    else:
+        problems.append("GLB 里没有 `主体` 材质")
+
+    if glow:
+        ef = [float(v) for v in (glow.get("emissiveFactor") or [0, 0, 0])]
+        es = float((glow.get("extensions") or {})
+                   .get("KHR_materials_emissive_strength", {})
+                   .get("emissiveStrength", 1.0))
+        data["glow"] = {"emissive": [round(v, 3) for v in ef], "strength": round(es, 2)}
+        if max(ef) <= 1e-4:
+            problems.append("自发光 emissiveFactor 全 0（进引擎不起辉）")
+        if not (2.6 - 1e-3 <= es <= 4.2 + 1e-3):
+            problems.append("自发光强度 %.2f 不在 2.6~4.2" % es)
+    else:
+        problems.append("GLB 里没有 `自发光` 材质")
+
+    if problems:
+        return Check("SLIME_CONTRACT", "FAIL", "；".join(problems), data)
+    return Check("SLIME_CONTRACT", "PASS",
+                 "3 骨（root/body_squash/core_float）· 5 动作 · idle f0 中立 · "
+                 "壳 BLEND a=%.2f 背面剔除 r=%.2f · 自发光 ×%.1f"
+                 % (j_alpha, j_rough, data.get("glow", {}).get("strength", 0.0)), data)
+
 
 # ------------------------------------------------------------------ 4 格对照表
-
 def _panel_shot(kind, idx):
     """四格机位表。单位走英雄特写，建筑走俯视全景。"""
     unit_like = kind in ("unit", "gnoll", "cavalry", "slime")
@@ -1060,6 +1185,9 @@ def run(glb, kind, out_qc, report_json, soft=False, ref=None, strict=False,
     # 原版 6 项保持在前（metrics 按下标取），本任务的精确类别检查追加在后
     if cat:
         checks.append(check_spec(b, cat))
+    # ★ Batch 2.3：史莱姆的三槽 / 3 骨 / 5 动作 / idle 中立 / 透明材质 GLB 真值
+    if cat == "slime_mc":
+        checks.append(check_slime_contract(b, glb))
 
     # ★ 姿态门禁：必须在 idle 第 0 帧上量 —— rest 姿态下这些项永远是对的。
     ws.pose_armature(b.armature, ["idle"], 0.0)
@@ -1183,6 +1311,9 @@ def self_test() -> int:
         ("槽 主体+team/unit 过", eval_slots({"主体", "team"}, "unit")[0], True),
         ("槽 M_team/unit → 判死", eval_slots({"主体", "M_team"}, "unit")[0], False),
         ("槽缺 team/unit → 判死", eval_slots({"主体"}, "unit")[0], False),
+        ("槽 三槽齐/slime 过", eval_slots({"主体", "主体_透明", "自发光"}, "slime")[0], True),
+        ("槽 缺 主体_透明/slime → 判死", eval_slots({"主体", "自发光"}, "slime")[0], False),
+        ("槽 混 team/slime → 判死", eval_slots({"主体", "主体_透明", "自发光", "team"}, "slime")[0], False),
 
         ("握点 0.028/0.04 过", eval_grip(0.028, 0.04)[0], True),
         ("握点 0.040/0.04 边界过", eval_grip(0.040, 0.04)[0], True),

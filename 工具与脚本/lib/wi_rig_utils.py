@@ -1141,3 +1141,307 @@ def grip_lock_distance(meshes, armature_obj, bone_name: str,
     if n == 0 or dmin > 1e17:
         return None
     return dmin
+
+
+# ---------------------------------------------------------------------------
+# 7) Batch 2.3 · 史莱姆材质（Godot 4.7 Forward+ 安全三槽）
+# ---------------------------------------------------------------------------
+#
+# 为什么史莱姆要单独一套材质而不是复用四槽调色板
+# ---------------------------------------------------------------------------
+# 史莱姆的"体积"靠 **半透明外壳** 撑，而 glTF 的 alpha 只有两条路：
+#   * BLEND  —— 逐片元混合，Forward+ 里按物体排序；壳**必须**单面（背面剔除），
+#               否则前后两层壳互相穿插，引擎的 alpha 排序会闪成一片噪点；
+#   * MASK   —— 硬切，透明感直接没了。
+# 所以外壳单独一槽 `主体_透明`：BLEND + `use_backface_culling=True`
+# （导出后 = 不写 doubleSided），这是 Godot 里不抖的充要条件。
+#
+# 另外两条硬契约（都是"进引擎就翻车"的现场结论）：
+#   1. 眼睛/嘴/獠牙/树叶/岩刺/王冠 **必须** 在不透明的 `主体` 里 ——
+#      混进透明槽会被壳体 alpha 二次削弱，256 px 上直接消失；
+#   2. 自发光只给"会亮的东西"（气泡 / 内核心 / 大号眼睛），
+#      强度 2.6~4.2：低于 2.6 在 Forward+ 里不起辉，高于 4.2 会糊成白团。
+
+MAT_JELLY = "主体_透明"
+SLIME_SLOTS = (MAT_MAIN, MAT_JELLY, MAT_GLOW)
+
+#: 自发光强度硬区间（史莱姆专用，比通用 1.4~6.0 更窄）
+SLIME_GLOW = (2.6, 4.2)
+
+#: 外壳 alpha 硬区间（SPEC 0.62~0.68，取中值）
+JELLY_ALPHA = (0.62, 0.68)
+
+
+def create_slime_materials(jelly_hex: str, glow_hex: str,
+                           emission_strength: float = 3.0,
+                           jelly_alpha: float = 0.65,
+                           jelly_rough: float = 0.20,
+                           jelly_spec: float = 0.65,
+                           solid_rough: float = 0.65,
+                           vcol_layer: str = "Col") -> dict:
+    """建史莱姆三槽材质：主体（不透明顶点色）/ 主体_透明（胶体外壳）/ 自发光。
+
+    `主体_透明` 的六项参数是硬契约（Godot Forward+ 不抖的必要条件）：
+      Alpha 0.62~0.68（默认 0.65）· Roughness 0.20 · Specular IOR Level 0.65 ·
+      glTF BLEND · `use_backface_culling=True` · 不写 doubleSided。
+    """
+    mats = {}
+
+    # ---- 主体：不透明，顶点色驱动 ----
+    mat, nt, bsdf = _new_mat(MAT_MAIN)
+    vc = nt.nodes.new("ShaderNodeVertexColor")
+    vc.location = (-320, 60)
+    try:
+        vc.layer_name = vcol_layer or "Col"
+    except Exception:
+        pass
+    nt.links.new(vc.outputs["Color"], bsdf.inputs["Base Color"])
+    _set(bsdf, "Roughness", float(solid_rough))
+    _set(bsdf, "Metallic", 0.0)
+    _set(bsdf, "Specular IOR Level", 0.32)
+    _set(bsdf, "Alpha", 1.0)
+    mat["wi_role"] = "main"
+    mats[MAT_MAIN] = mat
+
+    # ---- 主体_透明：胶体外壳 ----
+    a = max(JELLY_ALPHA[0], min(JELLY_ALPHA[1], float(jelly_alpha)))
+    mat, nt, bsdf = _new_mat(MAT_JELLY)
+    _set(bsdf, "Base Color", hex_to_rgba(jelly_hex, a))
+    _set(bsdf, "Roughness", float(jelly_rough))
+    _set(bsdf, "Metallic", 0.0)
+    _set(bsdf, "Specular IOR Level", float(jelly_spec))
+    _set(bsdf, "Alpha", a)
+    mat["wi_role"] = "jelly"
+    mat["wi_alpha"] = a
+    # 双保险：4.2+ 用 surface_render_method，旧版用 blend_method（5.1 两个都还在）
+    for attr, val in (("surface_render_method", "BLENDED"),
+                      ("blend_method", "BLEND"),
+                      ("use_backface_culling", True)):
+        try:
+            setattr(mat, attr, val)
+        except Exception:
+            pass
+    mats[MAT_JELLY] = mat
+
+    # ---- 自发光 ----
+    s = max(SLIME_GLOW[0], min(SLIME_GLOW[1], float(emission_strength or 3.0)))
+    mat, nt, bsdf = _new_mat(MAT_GLOW)
+    col = hex_to_rgba(glow_hex)
+    _set(bsdf, "Base Color", (col[0] * 0.22, col[1] * 0.22, col[2] * 0.22, 1.0))
+    _set(bsdf, "Roughness", 0.45)
+    _set(bsdf, "Metallic", 0.0)
+    _set(bsdf, "Emission Color", col)
+    _set(bsdf, "Emission Strength", s)
+    mat["wi_role"] = "glow"
+    mat["wi_emission_strength"] = s
+    mats[MAT_GLOW] = mat
+    return mats
+
+
+# ---------------------------------------------------------------------------
+# 8) Batch 2.3 · 3 骨弹性挤压骨架 + 5 条 NLA 动作
+# ---------------------------------------------------------------------------
+#
+# 骨架只有三根骨，每根骨的职责被切得干干净净：
+#   root          (0,0,0)→(0,0,0.18H)   **不参与任何动画**，零根位移；
+#   body_squash   (0,0,0)→(0,0,0.92H)   外壳 / 眼嘴眉 / 岩刺 / 顶芽 / 王冠；
+#   core_float    (0,0,0.45H)→(+0.18H)  内部发光核 / 气泡 / 悬浮叶片。
+#
+# ★ 骨局部轴（Blender 的 Y 沿骨、roll=0 时）：
+#   local X = 世界 X（左右）· local Y = 世界 Z（上下）· local Z = 世界 −Y（前后）。
+#   所以"压扁"= scale.y 变小、scale.x/scale.z 变大；"下蹲/跳起"= location.z
+#   （骨局部 +Z 指向世界 −Y，所以**世界前后位移走 location.z**、世界上下走
+#   location.y —— 这条不记住，attack 的前冲会变成"往上蹦"）。
+
+SLIME_BONES = ("root", "body_squash", "core_float")
+
+#: 5 条动作名（顺序即 NLA 轨道顺序，导出后就是 glTF 的 5 条 animation）
+SLIME_ANIMS = ("idle", "walk", "attack", "hurt", "death")
+
+#: 每条动作的帧长（24 fps）
+SLIME_ANIM_LEN = {"idle": 48, "walk": 24, "attack": 24, "hurt": 16, "death": 24}
+
+
+def _pose_reset(arm) -> None:
+    ident = Matrix.Identity(4)
+    for pb in arm.pose.bones:
+        pb.matrix_basis = ident
+
+
+def _key(pb, frame: int, scale=None, loc=None, rot=None) -> None:
+    """给一根骨在 frame 上打一组关键帧（只打给了的通道）。"""
+    if scale is not None:
+        pb.scale = scale
+        pb.keyframe_insert("scale", frame=frame)
+    if loc is not None:
+        pb.location = loc
+        pb.keyframe_insert("location", frame=frame)
+    if rot is not None:
+        pb.rotation_euler = rot
+        pb.keyframe_insert("rotation_euler", frame=frame)
+
+
+def _slime_anim_keys(H: float, W: float):
+    """5 条动作的关键帧表（世界量已换算到骨局部轴）。
+
+    每个 pose 是 (frame, body_scale, body_loc, body_rot, core_scale, core_loc)：
+      body_scale = (x, 竖直, 前后)   body_loc = (x, 竖直, 前后世界 → 局部 z)
+    """
+    #: 世界上下 → 骨局部 y；世界前后(+Y 前) → 骨局部 −z
+    def up(dz):
+        return (0.0, float(dz), 0.0)
+
+    def fwd(dy):
+        return (0.0, 0.0, -float(dy))
+
+    k_idle = [  # 48f 循环呼吸，第 0 帧 = 中立 (1,1,1)
+        (0,  (1.000, 1.000, 1.000), (0, 0, 0), (0, 0, 0),
+             (1.000, 1.000, 1.000), (0, 0, 0)),
+        (10, (1.035, 0.955, 1.035), up(0.004), (0, 0, 0),
+             (1.020, 0.975, 1.020), up(0.012)),
+        (22, (0.985, 1.020, 0.985), up(0.016), (0, 0, 0),
+             (0.985, 1.015, 0.985), up(0.026)),
+        (34, (1.015, 0.975, 1.015), up(0.006), (0, 0, 0),
+             (1.010, 0.985, 1.010), up(0.010)),
+        (48, (1.000, 1.000, 1.000), (0, 0, 0), (0, 0, 0),
+             (1.000, 1.000, 1.000), (0, 0, 0)),
+    ]
+    k_walk = [  # 24f 弹跳跳步：蹲 → 起跳 → 滞空 → 落地压扁 → 回弹
+        (0,  (1.000, 1.000, 1.000), (0, 0, 0), (0, 0, 0),
+             (1.000, 1.000, 1.000), (0, 0, 0)),
+        (3,  (1.090, 0.860, 1.090), (0, 0, 0), (0, 0, 0),
+             (0.930, 1.060, 0.930), up(0.010)),
+        (6,  (0.905, 1.150, 0.905), up(0.145), (0, 0, 0),
+             (1.050, 0.950, 1.050), up(0.120)),
+        (10, (0.955, 1.055, 0.955), up(0.205), (0, 0, 0),
+             (1.020, 0.985, 1.020), up(0.190)),
+        (14, (0.940, 1.070, 0.940), up(0.105), (0, 0, 0),
+             (0.985, 1.020, 0.985), up(0.100)),
+        (17, (1.130, 0.825, 1.130), (0, 0, 0), (0, 0, 0),
+             (0.900, 1.090, 0.900), (0, 0, 0)),
+        (21, (0.975, 1.030, 0.975), up(0.026), (0, 0, 0),
+             (1.030, 0.980, 1.030), up(0.020)),
+        (24, (1.000, 1.000, 1.000), (0, 0, 0), (0, 0, 0),
+             (1.000, 1.000, 1.000), (0, 0, 0)),
+    ]
+    k_attack = [  # 24f 蓄力 → 前扑(+Y) → 撞击压扁 → 收回
+        (0,  (1.000, 1.000, 1.000), (0, 0, 0), (0, 0, 0),
+             (1.000, 1.000, 1.000), (0, 0, 0)),
+        (4,  (1.105, 0.865, 1.105), fwd(-0.050), (0.14, 0, 0),
+             (0.930, 1.060, 0.930), fwd(-0.040)),
+        (8,  (0.900, 1.135, 0.900), fwd(0.300), (-0.20, 0, 0),
+             (1.060, 0.945, 1.060), fwd(0.280)),
+        (12, (1.120, 0.855, 1.120), fwd(0.255), (0.12, 0, 0),
+             (0.920, 1.070, 0.920), fwd(0.240)),
+        (18, (1.020, 0.980, 1.020), fwd(0.060), (0.03, 0, 0),
+             (1.015, 0.985, 1.015), fwd(0.050)),
+        (24, (1.000, 1.000, 1.000), (0, 0, 0), (0, 0, 0),
+             (1.000, 1.000, 1.000), (0, 0, 0)),
+    ]
+    k_hurt = [  # 16f 后仰受击 + 两次衰减摇晃
+        (0,  (1.000, 1.000, 1.000), (0, 0, 0), (0, 0, 0),
+             (1.000, 1.000, 1.000), (0, 0, 0)),
+        (3,  (0.900, 1.065, 0.900), fwd(-0.110), (0.16, 0, 0),
+             (1.070, 0.935, 1.070), fwd(-0.090)),
+        (6,  (1.070, 0.930, 1.070), fwd(-0.030), (-0.09, 0, 0),
+             (0.955, 1.035, 0.955), fwd(-0.024)),
+        (9,  (0.960, 1.030, 0.960), fwd(-0.012), (0.05, 0, 0),
+             (1.025, 0.980, 1.025), fwd(-0.010)),
+        (12, (1.020, 0.982, 1.020), (0, 0, 0), (-0.02, 0, 0),
+             (0.990, 1.008, 0.990), (0, 0, 0)),
+        (16, (1.000, 1.000, 1.000), (0, 0, 0), (0, 0, 0),
+             (1.000, 1.000, 1.000), (0, 0, 0)),
+    ]
+    k_death = [  # 24f 融化摊平：世界 Z → 0.14（骨局部 y = 0.14）
+        (0,  (1.000, 1.000, 1.000), (0, 0, 0), (0, 0, 0),
+             (1.000, 1.000, 1.000), (0, 0, 0)),
+        (5,  (1.150, 0.800, 1.150), (0, 0, 0), (0, 0, 0),
+             (1.060, 0.900, 1.060), up(-0.030)),
+        (12, (1.300, 0.420, 1.300), (0, 0, 0), (0, 0, 0),
+             (1.120, 0.560, 1.120), up(-0.10)),
+        (19, (1.440, 0.185, 1.440), (0, 0, 0), (0, 0, 0),
+             (1.180, 0.240, 1.180), up(-0.16)),
+        (24, (1.500, 0.140, 1.500), (0, 0, 0), (0, 0, 0),
+             (1.220, 0.140, 1.220), up(-0.18)),
+    ]
+    return {"idle": k_idle, "walk": k_walk, "attack": k_attack,
+            "hurt": k_hurt, "death": k_death}
+
+
+def create_slime_rig_and_anims(H: float, W: float, D: float = None,
+                               fps: int = 24, verbose: bool = True) -> dict:
+    """建 3 骨弹性挤压骨架 + 5 条 NLA 动作。返回 {"armature", "bones", "anims"}。
+
+    参数
+    ----
+    H : 胶体主体高度（不含顶芽/王冠），骨骼长度按它给。
+    W : 主体宽度（只用于动作幅度校准，不进骨骼）。
+    """
+    H = float(H)
+    W = float(W)
+    D = float(D if D is not None else W)
+    bpy.context.scene.render.fps = int(fps)
+
+    arm_data = bpy.data.armatures.new("slime_arm")
+    arm = bpy.data.objects.new("slime_rig", arm_data)
+    bpy.context.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active = arm
+    arm.select_set(True)
+    ensure_object_mode()
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb_root = arm_data.edit_bones.new("root")
+    eb_root.head = (0.0, 0.0, 0.0)
+    eb_root.tail = (0.0, 0.0, 0.18 * H)
+    eb_body = arm_data.edit_bones.new("body_squash")
+    eb_body.head = (0.0, 0.0, 0.0)
+    eb_body.tail = (0.0, 0.0, 0.92 * H)
+    eb_body.parent = eb_root
+    eb_core = arm_data.edit_bones.new("core_float")
+    eb_core.head = (0.0, 0.0, 0.45 * H)
+    eb_core.tail = (0.0, 0.0, 0.63 * H)
+    eb_core.parent = eb_root
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for pb in arm.pose.bones:
+        pb.rotation_mode = "XYZ"
+    bpy.context.view_layer.update()
+
+    ad = arm.animation_data_create()
+    keys = _slime_anim_keys(H, W)
+    acts = []
+    for name in SLIME_ANIMS:
+        act = bpy.data.actions.new(name)
+        act.use_fake_user = True
+        ad.action = act
+        # 5.1 是分层/slot 动作：直接 keyframe_insert 会自动建 slot 与层，
+        # 这里不要手写 fcurves（5.1 的 Action 已经没有 .fcurves 属性）。
+        _pose_reset(arm)
+        for (f, bs, bl, br, cs, cl) in keys[name]:
+            pb = arm.pose.bones["body_squash"]
+            _key(pb, f, scale=bs, loc=bl, rot=br)
+            pc = arm.pose.bones["core_float"]
+            _key(pc, f, scale=cs, loc=cl)
+        act["wi_length"] = SLIME_ANIM_LEN[name]
+        ad.action = None
+        acts.append(act)
+        if verbose:
+            print("[wi_rig] 动作 %-7s %2d 帧 · %d 组姿势"
+                  % (name, SLIME_ANIM_LEN[name], len(keys[name])))
+
+    # 全部动作挂成独立 NLA 轨道（导出 NLA_TRACKS → 5 条 glTF animation）
+    for name, act in zip(SLIME_ANIMS, acts):
+        tr = ad.nla_tracks.new()
+        tr.name = name
+        st = tr.strips.new(name, 0, act)
+        st.name = name
+        tr.mute = False
+    _pose_reset(arm)
+    bpy.context.scene.frame_set(0)
+    bpy.context.view_layer.update()
+
+    info = {"armature": arm, "bones": len(arm_data.bones),
+            "anims": len(acts), "actions": [a.name for a in acts],
+            "tracks": [t.name for t in ad.nla_tracks]}
+    if verbose:
+        print("[wi_rig] 史莱姆骨架 3 骨（%s）· %d 条 NLA 动作 · H=%.3f W=%.3f"
+              % ("/".join(SLIME_BONES), len(acts), H, W))
+    return info

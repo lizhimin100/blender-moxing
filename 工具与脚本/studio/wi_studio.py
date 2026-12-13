@@ -105,6 +105,8 @@ FACTIONS = {
                     "bg_top": "#1F4524", "bg_bottom": "#0A1809"},
     "slime_rock": {"rim": (0.92, 0.86, 0.74), "accent": "#C8C0AE",
                     "bg_top": "#3B3936", "bg_bottom": "#141311"},
+    "slime_boss": {"rim": (1.00, 0.88, 0.41), "accent": "#FFE169",
+                   "bg_top": "#3C3410", "bg_bottom": "#121005"},
     "blackiron": {"rim": (1.00, 0.44, 0.28), "accent": "#E0653C",
                   "bg_top": "#3D1C14", "bg_bottom": "#120D0C"},
     "arcane": {"rim": (0.42, 1.00, 0.78), "accent": "#38F29C",
@@ -176,6 +178,8 @@ def infer_faction(path: str) -> str:
     if any(w in low for w in ("豺狼", "gnoll")):
         return "gnoll"
     if any(w in low for w in ("史莱姆", "slime", "软泥")):
+        if any(w in low for w in ("老大", "boss", "king", "王")):
+            return "slime_boss"
         if "水" in low or "water" in low:
             return "slime_water"
         if "叶" in low or "leaf" in low:
@@ -1215,6 +1219,12 @@ def do_war3(job):
     px = arr[:, :, :3] / 255.0
     alpha = arr[:, :, 3]
     a = np.where(alpha <= float(job.get("alpha_floor", 6)), 0.0, alpha) / 255.0
+    # ★ 半透明胶体：外壳 alpha 只有 0.65，直接落盘会得到一张"半透的图标"。
+    #   头像是一张**画**，不是透明模型 —— 这里按 gain 把内部压满，
+    #   边缘仍保留抗锯齿梯度（0.65×2.6 = 1.0，0.2×2.6 = 0.52）。
+    gain = float(job.get("alpha_gain", 1.0) or 1.0)
+    if gain != 1.0:
+        a = np.clip(a * gain, 0.0, 1.0)
 
     # Stage 0 —— 颜色外扩（必须先于任何空间滤波）
     px = _w_bleed(px, a, int(job.get("bleed_px", 6)))
@@ -1498,7 +1508,9 @@ FACING_EL = 1.0            # 仰角 -2° ~ +3°
 HEAD_SAFE_X = 0.10
 
 #: 帮派曝光补偿：黑铁/豺狼人的固有色接近黑，按联盟的曝光量会糊成一团墨。
-PORTRAIT_EV = {"blackiron": 0.92, "gnoll": 0.35, "arcane": 0.42, "warboss": 0.46}
+PORTRAIT_EV = {"blackiron": 0.92, "gnoll": 0.35, "arcane": 0.42, "warboss": 0.46,
+               "slime_water": 0.02, "slime_leaf": 0.02, "slime_rock": 0.10,
+               "slime_boss": 0.06}
 
 #: 帮派轮廓光（War3 重彩：冷天光 + 金边 / 熔炉橙 / 沙漠琥珀 / 秘法翠青 / 熔红）
 PORTRAIT_RIM = {
@@ -1507,9 +1519,10 @@ PORTRAIT_RIM = {
     "gnoll": ("#FF9E44", None),
     "arcane": ("#38F29C", "#B9FFE4"),
     "warboss": ("#FF3B1F", "#FFB08A"),
-    "slime_water": ("#5FD0F0", None),
-    "slime_leaf": ("#8FE07A", None),
-    "slime_rock": ("#C8C0AE", None),
+    "slime_water": ("#6CE6FF", None),
+    "slime_leaf": ("#8BFF6E", None),
+    "slime_rock": ("#FFB45C", None),
+    "slime_boss": ("#FFE169", None),
 }
 
 
@@ -1578,10 +1591,16 @@ def _area_power(irradiance: float, dist: float) -> float:
     return float(irradiance) * math.pi * float(dist) ** 2
 
 
-def build_portrait_rig(faction: str, az: float, target: Vector) -> None:
-    """高反差伦勃朗手办光：暖主光 45° 侧上 + 冷补光 20% + 帮派色轮廓光 1.8×。"""
+def build_portrait_rig(faction: str, az: float, target: Vector,
+                       rim_gain: float = 1.0) -> None:
+    """高反差伦勃朗手办光：暖主光 45° 侧上 + 冷补光 20% + 帮派色轮廓光 1.8×。
+
+    `rim_gain`：轮廓光倍率。史莱姆是**半透明胶体**，边缘会把轮廓光"吃"掉一半，
+    所以它的两条贴边长光要给到 1.5× 才和方块人同样亮（实测 1.0 时剪影发灰）。
+    """
     rim0, rim1 = PORTRAIT_RIM.get(faction, PORTRAIT_RIM["alliance"])
     irr = HEADSHOT["key_irr"]
+    gain = max(0.1, float(rim_gain))
     # 主光：镜头轴 +45°、仰角 35°，打在朝镜头那半边脸上
     # 主光：镜头轴 +30°、仰角 32°。为什么不是教科书式的 +45°：
     # 方块人的脸是**一个平面**，+45° 会让正面只剩 cos(80°)≈0.17 的光，
@@ -1597,9 +1616,9 @@ def build_portrait_rig(faction: str, az: float, target: Vector) -> None:
     # 轮廓光：眼平机位 + 方块人只有两个可见面，"背后打边"在几何上打不到可见面，
     # 所以拆成两条**贴着剪影走**的窄光：暖金贴亮侧外缘、冷天光贴帽顶后缘。
     add_area("肖像轮廓光", target, az + 122.0, 20.0, 2.10, 0.28,
-             _area_power(irr * 1.25, 2.10), hex_lin(rim1 or rim0))
+             _area_power(irr * 1.25 * gain, 2.10), hex_lin(rim1 or rim0))
     add_area("肖像冷边", target, az - 158.0, 42.0, 2.20, 0.30,
-             _area_power(irr * 0.30, 2.20), hex_lin(rim0))
+             _area_power(irr * 0.30 * gain, 2.20), hex_lin(rim0))
 
 
 def icon_hidden(b) -> set:
@@ -1866,6 +1885,249 @@ def render_portrait(glb: str, out: str, facing: str = "auto", faction: str = Non
     return info
 
 
+# ---------------------------------------------------------------- War3 史莱姆半身特写
+#
+# 口径："框一半、保眼嘴、绝不全框"。
+#   · 取景包围盒只从**脸 + 上半身核心**算：Z ∈ [0.22H, 1.08H]（尖顶件到 1.18H），
+#     横向收到 |X| ≤ 0.42W、纵深 |Y| ≤ 0.44D —— 这个"收"就是推镜头的动作本身；
+#   · 下缘**必须**正好压在 z = 0.22H 上：小腹下 22% 和远侧轮廓全在画外，
+#     躯干平着切断画框底边（和联盟步兵/豺狼人头像一样"立在底边上"）；
+#   · 脸（双眼 + 嘴 + 眉）和顶元素签名单独作为**保护区**再验一次：
+#     横向溢出就按溢出比收 fill —— 宁可少推一点，也不许切掉一只眼。
+
+SLIME_SHOT = dict(
+    focal=82.0,          # 82mm 中长焦：把小体量拍出 boss 的存在感
+    el=6.0,              # +6° 近眼平：面对面，不是俯视玩具
+    az=30.0,             # ±30° 戏剧性 3/4
+    fill=0.96,           # 竖向占画高（下缘齐平后，顶部留 4% 余量）
+    crop_lo=0.22,        # 下缘裁切线 = 0.22H（裁掉小腹下 22%）
+    crop_hi=1.08,        # 常规顶界（水/岩的顶芽多半落在 1.04~1.06H）
+    crop_hi_tall=1.18,   # 冠/树冠顶界（顶件净高 ≥ 0.09H 时自动切这档）
+    core_x=0.42,         # 取景核心横向收窄（× W）
+    core_y=0.44,         # 取景核心纵深收窄（× D）
+    protect_x=0.30,      # 保护区横向（× W）：眼圈/嘴/顶芽都在里面
+    safe=0.94,           # 保护区允许的最大 |NDC|
+    rim_gain=1.55,       # 半透明胶体会吃掉一半轮廓光
+    face_aim=0.30,       # 注视点沿 +Y 前移（× D）：盯着脸，不是盯着体心
+)
+
+
+def slime_metrics(b) -> dict:
+    """解出胶体主体真值 H / W / D 与点云。
+
+    ★ H 的定义：**`主体_透明`（外壳）的最高点 − 最低点**，不含顶芽/王冠/岩刺。
+      按包围盒量会把王冠算进"头高"，取景立刻软掉 15%（boss 最明显）。
+      没有透明材质时退回整体包围盒（老资产兜底）。
+    """
+    dg = bpy.context.evaluated_depsgraph_get()
+    jelly, solid, allp = [], [], []
+    for o in b.meshes:
+        if o.type != 'MESH':
+            continue
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+        slots = [m.name if m else "" for m in o.data.materials]
+        jv, sv = set(), set()
+        for poly in me.polygons:
+            idx = poly.material_index
+            name = slots[idx] if 0 <= idx < len(slots) else ""
+            if name == "主体_透明":
+                jv.update(poly.vertices)
+            elif name:
+                sv.update(poly.vertices)
+        mw = o.matrix_world
+        for i, v in enumerate(me.vertices):
+            p = mw @ v.co
+            allp.append(p)
+            if i in jv:
+                jelly.append(p)
+            if i in sv:
+                solid.append(p)
+        # ★ 取景点云必须补**边中点**：低模的环之间只隔几条棱，
+        #   0.22H 的裁切线经常正落在两条环线之间（实测 0.107→0.272 之间没有顶点），
+        #   只按顶点取景会让"下缘锚点"整段落空，裁切线错位 14%。
+        for e in me.edges:
+            a = mw @ me.vertices[e.vertices[0]].co
+            b = mw @ me.vertices[e.vertices[1]].co
+            allp.append((a + b) * 0.5)
+        ev.to_mesh_clear()
+    if not jelly:
+        jelly = list(allp)
+    if not jelly:
+        return {}
+    xs = [p.x for p in jelly]
+    ys = [p.y for p in jelly]
+    zs = [p.z for p in jelly]
+    za = [p.z for p in allp]
+    return {
+        "H": max(zs) - min(zs), "W": max(xs) - min(xs), "D": max(ys) - min(ys),
+        "z0": min(zs), "z_top": max(za),
+        "cx": (max(xs) + min(xs)) * 0.5, "cy": (max(ys) + min(ys)) * 0.5,
+        "jelly": jelly, "solid": solid, "all": allp,
+    }
+
+
+def render_slime_portrait(glb: str, out: str, facing: str = "auto",
+                          faction: str = None, size: int = 256,
+                          exposure: float = -0.18, supersample: int = 2,
+                          dry: bool = False, keep_raw: bool = False,
+                          top_extend: float = None) -> dict:
+    """出一张 War3 重彩 **史莱姆半身特写**（256 透明 RGBA，下缘齐平裁切）。"""
+    out = os.path.abspath(out)
+    res = int(size) * int(supersample)
+    reset_scene()
+    # ★ 取景前先把渲染分辨率设成 res×res：`calc_matrix_camera` 的 sensor_fit=AUTO
+    #   会读场景宽高比，场景还停在出厂 1920×1080 时量到的竖向 NDC 是错的
+    #   （实测差 18%，嘴被压到画框底边上）。
+    bpy.context.scene.render.resolution_x = res
+    bpy.context.scene.render.resolution_y = res
+    bpy.context.scene.render.resolution_percentage = 100
+    b = import_bundle(glb)
+    if not b.meshes:
+        raise RuntimeError("没有可用网格：%s" % glb)
+
+    face = infer_facing(glb, facing)
+    fac = faction or infer_faction(glb)
+    az = FACING_AZ[face] * (SLIME_SHOT["az"] / 35.0)
+    act, frame = apply_pose(b, 0.0, ["idle"])
+    log("POSE", "idle @ f%.1f（半身特写只认这一帧）" % (frame or 0.0))
+
+    m = slime_metrics(b)
+    if not m or m["H"] < 1e-6:
+        raise RuntimeError("量不到胶体主体：%s" % glb)
+    H, W, D = m["H"], m["W"], m["D"]
+    z0, cx, cy = m["z0"], m["cx"], m["cy"]
+    # 顶元素净高 ≥ 9% H（王冠 / 大号树冠）→ 顶界放到 1.18H
+    reach = (m["z_top"] - (z0 + H)) / max(H, 1e-6)
+    top_ext = float(top_extend) if top_extend else (
+        SLIME_SHOT["crop_hi_tall"] if reach >= 0.09 else SLIME_SHOT["crop_hi"])
+    z_lo = z0 + SLIME_SHOT["crop_lo"] * H
+    z_hi = z0 + top_ext * H
+
+    # ★ 两套点云，用途不同，千万别混：
+    #   band  = 只按 Z 带筛（竖向取景 + 下缘锚点用）——
+    #           八边旋体在 0.22H 那一圈的顶点正好落在 |Y| = 0.443D，
+    #           被核心的 0.44D 横向收紧钉在门外，于是"核心最低点"被抬到 0.36H，
+    #           下缘裁切线整整错位 14%（实测：嘴被切掉、脸压到画框底边）。
+    #   core  = 再按 SPEC 的 |X| ≤ 0.42W / |Y| ≤ 0.44D 收紧（只负责横向推镜）。
+    band = [p for p in m["all"] if z_lo <= p.z <= z_hi]
+    core = [p for p in band
+            if abs(p.x - cx) <= SLIME_SHOT["core_x"] * W
+            and abs(p.y - cy) <= SLIME_SHOT["core_y"] * D]
+    if not core:
+        core = band or list(m["all"])
+    # 保护区 = **脸（不透明件）+ 顶元素签名**。
+    # ★ 不能把胶体壳算进来：壳的表皮本来就该被切，算进去只会把镜头一路推远
+    #   （实测 fill 从 0.96 掉到 0.61，整只史莱姆缩成小图标）。
+    face_pts = [p for p in m["solid"]
+                if z0 + 0.28 * H <= p.z <= z0 + 0.80 * H
+                and abs(p.x - cx) <= SLIME_SHOT["protect_x"] * W]
+    top_pts = [p for p in m["all"]
+               if p.z >= z0 + 0.95 * H and abs(p.x - cx) <= 0.36 * W]
+    prot = face_pts + top_pts
+    if not prot:
+        prot = face_pts or core
+
+    build_world(dark=(0.014, 0.018, 0.028), strength=0.30)
+    cam = make_camera("史莱姆特写机位", SLIME_SHOT["focal"], res, res)
+    # ★ 机位注视点要往前挪 0.30D（"脸锚点"），不是体心：
+    #   史莱姆 W≈D，30° 方位角下"盯着体心"会把远侧那只眼推到画面外 1.48 倍 ——
+    #   自动回退只能把 fill 砍到 0.61，整只史莱姆缩水一圈（实测）。
+    #   盯着脸，脸就落在画面中央，代价只是近侧身体被切得更多（那正是要的）。
+    target = Vector((cx, cy + SLIME_SHOT["face_aim"] * D, z0 + 0.62 * H))
+    fill = float(SLIME_SHOT["fill"])
+    dist = solve_frame(cam, band, target, az, SLIME_SHOT["el"], fill,
+                       res, res, axis="yrange")
+    # ★ 下缘锚点必须取**前壁下沿**（脸所在的那个面），不能取整个核心的投影最低点：
+    #   腰最宽处的"近侧"顶点离镜头更近，投影比前壁低一大截，拿它当锚点
+    #   会把整张脸往下推 0.14 NDC（实测：嘴被压到画框底边、只剩上半截）。
+    anchor = [p for p in band
+              if p.z <= z_lo + 0.05 * H and (p.y - cy) >= 0.20 * D
+              and abs(p.x - cx) <= 0.42 * W]
+    if not anchor:
+        anchor = band
+    shift_vertical(cam, anchor, res, res, want_lo=-1.0)
+
+    # 保护区复验：眼/嘴/顶签名溢出就收 fill（最多 4 轮）
+    safe = float(SLIME_SHOT["safe"])
+    over = 1.0
+    for _ in range(4):
+        vals = project_ndc(cam, prot, res, res)
+        mx = max(abs(v[0]) for v in vals)
+        my = max(v[1] for v in vals)
+        over = max(mx / safe, my / safe)
+        if over <= 1.005:
+            break
+        fill = max(0.55, fill / over)
+        log("FRAME", "保护件溢出 %.2f → fill 收到 %.3f" % (over, fill))
+        dist = solve_frame(cam, band, target, az, SLIME_SHOT["el"], fill,
+                           res, res, axis="yrange", seed_dist=dist)
+        shift_vertical(cam, anchor, res, res, want_lo=-1.0)
+
+    build_portrait_rig(fac, az, target, rim_gain=SLIME_SHOT["rim_gain"])
+
+    lo, hi = ndc_y_range(cam, band, res, res)
+    fv = project_ndc(cam, face_pts, res, res) if face_pts else [(0.0, 0.0)]
+    tv = project_ndc(cam, top_pts, res, res) if top_pts else [(0.0, 0.0)]
+    info = dict(mode="slime_portrait", facing=face, az=round(az, 2), faction=fac,
+                action=act, frame=frame,
+                H=round(H, 4), W=round(W, 4), D=round(D, 4),
+                top_extend=top_ext, crop_pct=round(SLIME_SHOT["crop_lo"] * 100, 1),
+                cam_dist=round(dist, 3), focal=SLIME_SHOT["focal"],
+                core_pct=round((hi - lo) * 50.0, 2), over=round(over, 3),
+                face_ndc=[round(min(v[0] for v in fv), 3), round(max(v[0] for v in fv), 3),
+                          round(min(v[1] for v in fv), 3), round(max(v[1] for v in fv), 3)],
+                top_ndc=[round(max(v[1] for v in tv), 3)],
+                core_pts=len(core), protect_pts=len(prot), size=size)
+    log("FRAME", "胶体 H=%.3f W=%.3f D=%.3f · 裁掉下缘 %.0f%% · 顶界 %.2fH · "
+                 "核占画高 %.1f%% · 保护区 %.3f"
+        % (H, W, D, SLIME_SHOT["crop_lo"] * 100, top_ext,
+           info["core_pct"], over))
+    log("FRAME", "脸 NDC x[%.2f, %.2f] y[%.2f, %.2f] · 顶件 y_max=%.2f"
+        % (info["face_ndc"][0], info["face_ndc"][1],
+           info["face_ndc"][2], info["face_ndc"][3], info["top_ndc"][0]))
+    if os.environ.get("WI_FRAME_DEBUG"):
+        order = sorted(range(len(face_pts)),
+                       key=lambda i: fv[i][1])[:4]
+        for i in order:
+            log("DBG", "低点 z=%.3f y=%.3f x=%.3f → ndc_y=%.3f"
+                % (face_pts[i].z, face_pts[i].y, face_pts[i].x, fv[i][1]))
+        av = project_ndc(cam, anchor, res, res)
+        ai = min(range(len(anchor)), key=lambda i: av[i][1])
+        log("DBG", "锚点最低 z=%.3f y=%.3f x=%.3f → ndc_y=%.3f"
+            % (anchor[ai].z, anchor[ai].y, anchor[ai].x, av[ai][1]))
+    if dry:
+        log("DRY", json.dumps(info, ensure_ascii=False))
+        return info
+
+    engine = setup_portrait_render(res, 64, exposure + PORTRAIT_EV.get(fac, 0.0))
+    log("ENGINE", engine)
+    tmp = out + ".raw.png"
+    render_to(tmp)
+
+    job = {
+        "mode": "war3", "src": tmp, "dst": out, "out_size": int(size),
+        "bleed_px": 6, "alpha_floor": 6, "alpha_gain": 2.60,
+        "kuwahara_r": 3, "kuwahara_mix": 0.78,
+        "ink_color": "#17100B", "ink_strength": 0.45,
+        "ink_lo": 0.050, "ink_hi": 0.260,
+        "s_curve": 0.55, "warm": 0.055, "cool": 0.055, "saturation": 1.22,
+        "bloom_thr": 0.88, "bloom_radius": 10.0, "bloom_strength": 0.50,
+        "canvas": 0.045, "stroke": "#1C1410", "stroke_px": 2,
+        "sharpen_radius": 1.0, "sharpen_percent": 85, "sharpen_threshold": 2,
+    }
+    ok = composite(job)
+    if not keep_raw:
+        try:
+            os.remove(tmp)
+        except Exception:
+            pass
+    info["out"] = out
+    info["ok"] = ok
+    info["png"] = png_info(out)
+    return info
+
+
 # ---------------------------------------------------------------- CLI
 
 def _parse():
@@ -1874,7 +2136,7 @@ def _parse():
     opt = {"mode": None, "glb": [], "out": None, "kind": None, "faction": None,
            "action": None, "frame_pct": 0.30, "size": 256, "bg": "transparent",
            "dry": False, "keep_raw": False, "facing": "auto",
-           "head_fill": None, "top_margin": None}
+           "head_fill": None, "top_margin": None, "top_extend": None}
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -1884,6 +2146,8 @@ def _parse():
             opt["head_fill"] = float(argv[i + 1]); i += 2
         elif a == "--top_margin":
             opt["top_margin"] = float(argv[i + 1]); i += 2
+        elif a == "--top_extend":
+            opt["top_extend"] = float(argv[i + 1]); i += 2
         elif a == "--facing":
             opt["facing"] = argv[i + 1]; i += 2
         elif a == "--glb":
@@ -1922,8 +2186,8 @@ def main() -> int:
     if opt is None:
         return 0
     mode = (opt["mode"] or "headshot").lower()
-    if mode not in ("headshot", "icon", "bust"):
-        log("FAIL", "只支持 --mode headshot（默认）/ icon（旧全身手办位）")
+    if mode not in ("headshot", "icon", "bust", "slime_portrait"):
+        log("FAIL", "只支持 --mode headshot（默认）/ slime_portrait / icon（旧全身手办位）")
         return 2
     if not opt["glb"]:
         log("FAIL", "需要 --glb <path>")
@@ -1942,7 +2206,11 @@ def main() -> int:
             d = dst or os.path.join(QA_ROOT, "wi_studio")
             os.makedirs(d, exist_ok=True)
             dst = os.path.join(d, "icon_" + os.path.splitext(os.path.basename(g))[0] + ".png")
-        if mode == "headshot":
+        if mode == "slime_portrait":
+            info = render_slime_portrait(g, dst, opt["facing"], opt["faction"],
+                                         opt["size"], -0.18, 2, opt["dry"],
+                                         opt["keep_raw"], opt["top_extend"])
+        elif mode == "headshot":
             info = render_portrait(g, dst, opt["facing"], opt["faction"],
                                    opt["size"], -0.18, 2, opt["dry"],
                                    opt["keep_raw"], opt["head_fill"],
