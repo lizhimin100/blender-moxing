@@ -19,13 +19,13 @@
   },
   "toolchain": {
     "blender_mode": "cli",
-    "blender_exe": "D:\\360安全浏览器下载\\blender.exe",
-    "blender_version": "Blender 5.2.2 LTS",
+    "blender_exe": "D:\\bl2\\blender.exe",
+    "blender_version": "Blender 5.1.2",
     "bridge_port": 9876,
     "bridge_script": "build/bl_act.py",
-    "system_python": "C:\\Users\\箭竹\\.workbuddy\\binaries\\python\\versions\\3.13.12\\python.exe",
-    "has_pillow": true,
-    "has_numpy": true
+    "system_python": "C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\python.exe",
+    "has_pillow": false,
+    "has_numpy": false
   },
   "render": {
     "engine": "BLENDER_EEVEE",
@@ -36,5 +36,31 @@
     "panel_h": 444,
     "sheet_w": 1600,
     "sheet_h": 480
+  },
+  "building_delivery": {
+    "standard": "BUILDING_DELIVERY_V2.2",
+    "production_glb": "建筑/联盟/<建筑名>/<建筑名>.glb",
+    "production_icon": "建筑/联盟/<建筑名>/<建筑名>.png",
+    "legacy_archive_dir": "_历史版本",
+    "forbidden_suffixes": [
+      "_手游_近",
+      "_手游_中",
+      "_手游_远",
+      "_低模",
+      "_桌面",
+      "_展示",
+      "_图标",
+      "_LOD",
+      "_R1",
+      "_R2",
+      "_R3",
+      "_最终版",
+      "星"
+    ],
+    "new_building_ground_platform": false,
+    "generator_entry": "工具与脚本/generators/gen_art04.py",
+    "icon_renderer": "工具与脚本/studio/wi_art04_icon.py",
+    "icon_post": "工具与脚本/studio/wi_art04_icon_post.py",
+    "validator": "工具与脚本/studio/wi_qc_validator.py"
   }
 }

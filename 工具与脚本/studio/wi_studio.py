@@ -163,8 +163,15 @@ def ensure_dir(path: str) -> None:
 
 
 def infer_kind(path: str) -> str:
-    """按路径猜种类；猜不到按单兵处理。"""
+    """按路径猜种类；猜不到按单兵处理。
+
+    ★ ART_04 修复：建筑统一放在 `建筑/` 下（如 骑士营 / 民兵营 / 靶场 / 礼拜堂），
+      旧逻辑先匹配到 "骑士"→cavalry、其余落 unit；现在只要路径在 `建筑/` 下就先判
+      building，再做细类词匹配。单位目录（单位/、敌人/、玩家/）不受影响。
+    """
     low = path.replace("\\", "/").lower()
+    if "/建筑/" in low or low.startswith("建筑/") or "/建筑" == low[:3]:
+        return "building"
     for kind, words in KIND_WORDS:
         for w in words:
             if w.lower() in low:

@@ -305,3 +305,237 @@ blender -b --factory-startup --python 工具与脚本/studio/wi_studio.py -- \
 > 环境注意：War3 滤镜（`do_war3`）需要 **Pillow + numpy 同时存在**的外部解释器
 > （`wi_studio.find_pil_python` 自动找）。只有 Pillow 时会退化成"原片直缩"，
 > stdout 会打 `[FAIL] PIL 合成失败 ... No module named 'numpy'` —— 装一个 numpy 即可。
+
+---
+
+## Batch 3.1 四座联盟建筑（2026-12-18）
+
+新建筑：**靶场 / 民兵营 / 骑士营 / 礼拜堂**（每座一套设计，图标各 1 枚；不按星级做外观变体）。
+
+| 文件 | 作用 |
+|---|---|
+| `generators/gen_batch_3_1.py` | 四座建筑的参数化建模入口；`--asset all` 或 `--asset 靶场`（也认 `archery_range / militia_camp / knight_camp / chapel`） |
+| `lib/wi_building_parts.py` | 建筑零件库：低模基元 → 体量件 Bevel + 1 级 Catmull-Clark 后塌成静态网格；4 槽调色板图集（`主体 / team / team_trim / 自发光`） |
+| `studio/wi_batch31_stage.py` | Blender 评审图渲染端（同框 / 家族合照 / 九格 58° 近似 / 剪影素材） |
+| `studio/wi_batch31_compose.py` | Pillow 合成端（五张 `_temp_qc/ART_02_*.png`） |
+
+```bash
+# 1) 生成四座 GLB（只读引用 源码/blender/bs_v6/bslib.py、bs_atlas.py 的色卡与图集打包）
+blender -b --factory-startup --python 工具与脚本/generators/gen_batch_3_1.py -- --asset all
+
+# 2) 官方图标（256×256 透明 RGBA）
+blender -b --factory-startup --python 工具与脚本/studio/wi_studio.py -- \
+  --mode icon --kind building --faction alliance \
+  --glb "建筑/联盟/靶场/靶场_手游_近.glb" --out "建筑/联盟/靶场/靶场_图标.png" --size 256 --bg transparent
+
+# 3) 官方门禁（building_new，逐件执行；不要加 --soft_budget / --normalize）
+blender -b --factory-startup --python 工具与脚本/studio/wi_qc_validator.py -- \
+  --glb "建筑/联盟/靶场/靶场_手游_近.glb" --kind building_new \
+  --ref "建筑/联盟/兵营/兵营_手游_近.glb" --out_qc "_temp_qc/qc_靶场.png" --report_json "_temp_qc/qc_靶场.json"
+
+# 4) 评审图：先 Blender 出 tile / 九格，再系统 Python 合成
+blender -b --factory-startup --python 工具与脚本/studio/wi_batch31_stage.py
+python 工具与脚本/studio/wi_batch31_compose.py
+```
+
+**实测（Blender 5.1.2，DSH 插件无头通道）**
+
+| 建筑 | 低模→收形 tri | 尺寸（W×D×H） | 队色（硬区间 5–22%） | 门禁（不规范化） |
+|---|---|---|---|---|
+| 靶场 | 3666 → 4442 | 13.80×12.00×7.27 m | 6.0%（舒适区外提示） | PASS 8 / WARN 1 / FAIL 0 |
+| 民兵营 | 3306 → 4338 | 12.60×11.60×5.89 m | 10.5% | PASS 9 / 0 / 0 |
+| 骑士营 | 4008 → 4284 | 14.85×12.55×9.07 m | 6.3%（舒适区外提示） | PASS 8 / WARN 1 / FAIL 0 |
+| 礼拜堂 | 4172 → 4408 | 10.97×13.70×13.30 m | 5.8%（舒适区外提示） | PASS 8 / WARN 1 / FAIL 0 |
+
+**两条工艺口径（本轮实测）**
+
+1. **平面着色回读**：glTF 回读器按 `dot(顶点法线, 面法线) > 0.9999999` 判平面面，斜屋面 float32 舍入会被误判成平滑面。
+   本库在导出前统一三角化并设 `export_normals=False`：GLB 不写 `NORMAL`，按 glTF 规范客户端按面法线着色，回读器直接判全部 sharp，`STYLE_CLEAN` 稳定通过。
+2. **表面面积口径**：`wi_parts` 的实心盒子、实心底座会把隐藏面算进材料面积、稀释队色。本库底座只保留裙边侧面 + 单面夯土顶，
+   封闭建筑用 `shell_walls()` 四面墙壳、`roof_gable_y(..., bottom=False)` 无底屋面；队色因此可按硬区间验收，不靠隐藏几何凑数。
+
+---
+
+## Batch 3.1 R1 主体构图重构（2026-12-19）
+
+Producer 视觉否决后，四座建筑不再共用「大坡屋顶住宅」构图，功能身份改由平面组织、体量和作业面表达。
+
+| 文件 | R1 变更 |
+|---|---|
+| `lib/wi_building_parts.py` | 追加 `build_canvas_slope` / `build_tensioned_canvas_tent` / `build_earthen_target_backstop` / `build_open_stable_bay` / `build_static_stabled_horse` / `build_crossing_transept` / `build_polygonal_apse`；`EXTRA_PALETTE` 追加 `limestone` / `limestone_mid` / `canvas_flax` / `horse_coat` / `horse_dark`；图集布局扩为 7×9（仅本批） |
+| `generators/gen_batch_3_1.py` | 主体重构：靶场=三圆靶 + 开放靶道 + 土草挡箭墙 + 单坡修械棚；民兵营=双杆脊帐 + 三角睡帐 + 单坡飞布围着火塘；骑士营=L 形低马厩三开间 + 庭院静态战马；礼拜堂=十字翼屋顶 + 多面后殿 + 整合钟楼 |
+| `studio/wi_batch31_stage.py` | 支持 `--keys` / `--modes` 过滤；新增 `sil_arch`（仅内存剔除 z<0.30 m 公共底座，不改 GLB）、`clay`、`clay_plan` 中性泥模渲染 |
+| `studio/wi_batch31_compose.py` | 移除 `make_silhouette()` 的预设正面结论；`ART_02_轮廓识别.png` 改为只列资产名/实测数据的对照；新增 `ART_02_旧版与修订对照.png` 与无名称/无特征说明/无判定的 `ART_02_盲审_双剪影.png`、`ART_02_盲审_泥模.png`（匿名映射另存 `ART_02_盲审_匿名映射.json`） |
+
+**实测（Blender 5.1.2，`building_new`，无 `--soft_budget` / 无 `--normalize`）**
+
+| 建筑 | 旧 → 新 tri | 新尺寸 W×D×H | 队色（team + trim） | 官方 QC |
+|---|---|---|---|---|
+| 靶场 | 4442 → 4486 | 13.80×12.00×5.73 m | 6.5%（4.6 + 1.9） | PASS 8 / WARN 1 / FAIL 0 |
+| 民兵营 | 4338 → 3624 | 12.60×11.60×5.68 m | 7.0%（5.8 + 1.3） | PASS 8 / WARN 1 / FAIL 0 |
+| 骑士营 | 4284 → 4400 | 14.00×12.88×6.68 m | 5.9%（4.5 + 1.4） | PASS 8 / WARN 1 / FAIL 0 |
+| 礼拜堂 | 4408 → 4405 | 11.55×13.60×13.54 m | 6.6%（4.0 + 2.6） | PASS 8 / WARN 1 / FAIL 0 |
+
+> 四座 0 倒角细分 / 0 平滑面，均 0 骨 / 0 动画；队色全部落在 5–22% 硬区间，低于 10–18% 舒适区仅触发 1 条官方 advisory WARN（未扩蓝凑绿）。
+
+```bash
+# 全量重导 → 图标 → 官方 QC → 预览与盲审图版
+blender -b --factory-startup --python 工具与脚本/generators/gen_batch_3_1.py -- --asset all
+WI_PYTHON="C:/Program Files/Python312/python.exe" blender -b --factory-startup --python 工具与脚本/studio/wi_studio.py -- \
+  --mode icon --kind building --faction alliance --glb "建筑/联盟/骑士营/骑士营_手游_近.glb" \
+  --out "建筑/联盟/骑士营/骑士营_图标.png" --size 256 --bg transparent
+blender -b --factory-startup --python 工具与脚本/studio/wi_qc_validator.py -- \
+  --glb "建筑/联盟/骑士营/骑士营_手游_近.glb" --kind building_new --ref "建筑/联盟/兵营/兵营_手游_近.glb" \
+  --out_qc "_temp_qc/qc_骑士营.png" --report_json "_temp_qc/qc_骑士营.json"
+blender -b --factory-startup --python 工具与脚本/studio/wi_batch31_stage.py --   # 可加 --keys knight --modes clay,sil_arch
+"C:/Program Files/Python312/python.exe" 工具与脚本/studio/wi_batch31_compose.py
+```
+
+---
+
+# ART_03 建筑管线升级与三座重制（2026-12-19）
+
+> 本节覆盖 ART_03 的新口径；上面 ART_02/R1/R2 的记录保留作历史证据，不再代表当前建筑验收规则。
+> 正式交付：`骑士营` / `民兵营` / `礼拜堂` 各 **一个** `*_手游_近.glb` + **一个** 256×256 透明 `*_图标.png`。
+> `*_手游_近` 只是历史兼容文件名，不表示手机档、不产生多档 LOD；`靶场` 与所有原版资产未改动。
+
+## 1. 规则变更（工具实测结果）
+
+| 项 | 旧行为 | ART_03 新行为 |
+|---|---|---|
+| 建筑三角面 | 4500 硬上限，超限 FAIL，`--soft_budget` 宽限 | **不设上限/下限**；`TRI_BUDGET` 记 `policy=informational`、`budget=null`、`ratio=null`，恒 PASS，仅记录实测值 |
+| 其他类别预算 | unit 3800 / gnoll 3800 / slime 1500 / cavalry 4500 / tower 4500 | **保持不变**（`tower` 超 4500 仍 FAIL；`--soft_budget` 仅对 tower 生效） |
+| 曲面细分 | `ArchBuilder` 允许 `Bevel + 1 级 Catmull-Clark` 收形 | `ArchBuilder.add(..., sub≠0)` 直接抛错；`finalize()` 仅做低段数选择性倒角；GLB 写 `wi_art03_policy{ subdivision_used:false, subdivision_level:0 }` |
+| 倒角与细分 | 共用 `finalize(bevel, seg, sub)` 通道 | 彻底分离：只允许 `bevel/seg`，`sub` 恒 0；源统计记录 `bevel_parts / bevel_ops` |
+| 导出法线 | `export_normals=False`，借"无 NORMAL"骗回读器判全 sharp | `export_normals=True`；全部三角面先退化清理（`dissolve_degenerate 1e-5` + 删 `area≤1e-8`），平面着色，场景 extras 写策略 |
+| 法线校验 | 仅查 `polygon.use_smooth`（带 NORMAL 回读会误判共面三角形为平滑） | 新增 `NORMAL_ATTRIBUTE`：4/4 primitive 含 NORMAL、count=POSITION、VEC3/FLOAT、长度 0.95–1.05、平面角法线 vs 面法线 ≤5°；`STYLE_CLEAN` 改判**角法线实际贴合面法线（≤1°）**，`use_smooth` 仅作信息记录；忽略面积 ≤1e-6 m² 的退化面 |
+| 来源策略门禁 | 无 | `building_new` 必须含 `scene.extras.wi_art03_policy` 且声明 0 细分 / 法线已导出；旧 `building` 缺失策略仅 SKIP，不破坏存量 |
+| 默认基准路径 | `assets/建筑/联盟/兵营/兵营.glb`（不存在） | 自动按 `工程根/建筑/…` → `assets/…` 查找；建筑默认基准改为 `兵营_手游_近.glb`；四宫格第 4 格标签按实际 `--ref` 显示 |
+
+**正反例实测**（`wi_qc_validator.py --self_test` → PASS 46 / 0 失败）：
+
+| 用例 | 实得 |
+|---|---|
+| 建筑 17440 / 50000 tri | PASS（informational） |
+| unit 17440 tri | FAIL（预算不变） |
+| tower 5000 tri | FAIL（4500 上限不变） |
+| 策略 `subdivision_used=true` | FAIL（STYLE_CLEAN） |
+| 缺 NORMAL / 长度异常 / 平面角偏差 >5° | FAIL（NORMAL_ATTRIBUTE） |
+| 旧 R2 骑士营（4284 tri，无策略 / 无 NORMAL） | TRI 信息 PASS；STYLE / NORMAL FAIL |
+| 单位步兵 `unit_mc --normalize` | PASS 10/10（回归未受影响） |
+| 旧哨塔类 `tower` | 9624 tri 仍 FAIL（回归未受影响） |
+| 新三座正式 GLB `--kind building_new` | 骑士营 PASS 9/1/0；民兵营 PASS 9/1/0；礼拜堂 PASS 10/0/0（唯一 WARN 是队色 6.6/6.9% 在 5–22% 硬区间内、低于 10–18% 舒适区，属提示不判死） |
+
+## 2. ART_03 工具与构件
+
+| 文件 | 作用 |
+|---|---|
+| `lib/wi_building_parts.py` | `ArchBuilder` 禁用细分、倒角分离、NORMAL 导出 + 策略 extras、退化面清理、`tri_materials`/顶点计数、新增 `horse_bay` 色 |
+| `lib/wi_art03_parts.py` | 新共享低模构件库：局部几何/尖拱石套/尖拱窗/玫瑰窗、八边战马解剖与马具系统（stand/feed/graze，full/blanket/halter）、布面网格壳/卷边/压条、主脊指挥帐、A 字睡帐、钟形帐、单坡飞布棚、火塘吊锅、木箱/麻袋/桶/草捆、圆盾/长矛/枪架、双轮板车、旗杆/垂旗/门帘等 |
+| `generators/gen_art03.py` | 骑士营 + 场地通用辅助（`ground_poly/sag_rope/gable_yz/stable_gate_y`） |
+| `generators/gen_art03_militia.py` | 民兵营（四类布面庇护所 + 营地陈设 + 草簇/野花） |
+| `generators/gen_art03_chapel.py` | 礼拜堂（拉丁十字、钟楼钟室/金钟、蓝釉尖塔、玫瑰窗/双联窗、五面后殿、扶壁/小尖塔、墓园/柏树） |
+| `generators/gen_batch_3_1.py` | 统一入口：`--asset art03`（三座）/ 单座名 / `all`；建筑面数按信息性输出，不再预算判定；靶场 R1 逻辑原样保留 |
+| `studio/wi_art03_stage.py` | 三座 hero 独立预览、三座同框、联盟 8 座同框（同一真实比例/同光/同机位），写 meta 供排版 |
+| `studio/wi_art03_compose.py` | 新旧对照、同框、九格、独立预览、匿名泥模/剪影、48/64 图标缩略、图标/交付 JSON 核验 |
+| `studio/wi_icon_edge_clean.py` | 仅清除 256 图标最外 2 px 中 alpha≤3 的软影雾边，保证四边 ≥2 px 完全透明安全边 |
+
+工艺说明：所有建筑 **未使用** Subdivision Surface / Catmull-Clark / 密集细分后减面；几何为手工低模基元 + 局部低段数 Bevel；所有 GLB 回读平面角法线最大偏差 0.037–0.040°。`--soft_budget` 不再是建筑流程所需参数。
+
+## 3. 复现命令（工程根目录）
+
+```bash
+# 重新生成三座正式 GLB（各 1 个，直接写官方路径；不要加 LOD/变体）
+"D:/bl2/blender.exe" -b --factory-startup --python 工具与脚本/generators/gen_batch_3_1.py -- --asset art03
+
+# 官方透明图标（256 RGBA；WI_PYTHON 需带 Pillow+numpy）
+WI_PYTHON="C:/Program Files/Python312/python.exe" "D:/bl2/blender.exe" -b --factory-startup --python 工具与脚本/studio/wi_studio.py -- \
+  --mode icon --kind building --faction alliance --size 256 --bg transparent \
+  --glb "建筑/联盟/骑士营/骑士营_手游_近.glb" --out "建筑/联盟/骑士营/骑士营_图标.png"
+"C:/Program Files/Python312/python.exe" 工具与脚本/studio/wi_icon_edge_clean.py --in "建筑/联盟/骑士营/骑士营_图标.png" # 民兵营/礼拜堂同理
+
+# 正式 QC（建筑不设面数上限，无需 --soft_budget / --normalize）
+"D:/bl2/blender.exe" -b --factory-startup --python 工具与脚本/studio/wi_qc_validator.py -- \
+  --glb "建筑/联盟/骑士营/骑士营_手游_近.glb" --kind building_new --ref "建筑/联盟/兵营/兵营_手游_近.glb" \
+  --out_qc "_temp_qc/ART_03/qc_骑士营.png" --report_json "_temp_qc/ART_03/qc_骑士营.json"
+"D:/bl2/blender.exe" -b --factory-startup --python 工具与脚本/studio/wi_qc_validator.py -- --self_test
+
+# 视觉证据（只读正式 GLB）
+"D:/bl2/blender.exe" -b --factory-startup --python 工具与脚本/studio/wi_art03_stage.py -- --mode all
+"D:/bl2/blender.exe" -b --factory-startup --python 工具与脚本/studio/wi_batch31_stage.py -- \
+  --outdir _temp_qc/ART_03/_tiles --keys knight,militia,chapel --modes beauty,clay,sil_arch,nine
+"C:/Program Files/Python312/python.exe" 工具与脚本/studio/wi_art03_compose.py
+```
+
+## 4. ART_03 正式数据与证据（2026-12-19 实测）
+
+| 建筑 | 正式 GLB | 三角面（仅统计） | 尺寸 W×D×H | 队色 team+trim | 材质槽 | QC |
+|---|---|---|---|---|---|---|
+| 骑士营 | `建筑/联盟/骑士营/骑士营_手游_近.glb` | 20617（低模骨架 14409，倒角 193 件） | 15.20×12.20×10.03 m | 6.6%（5.9+0.7） | 主体/team/team_trim/自发光 | PASS 9 / WARN 1 / FAIL 0 |
+| 民兵营 | `建筑/联盟/民兵营/民兵营_手游_近.glb` | 18265（低模骨架 17137，倒角 32 件） | 14.47×12.00×5.28 m | 6.9%（5.0+2.0） | 同上 | PASS 9 / WARN 1 / FAIL 0 |
+| 礼拜堂 | `建筑/联盟/礼拜堂/礼拜堂_手游_近.glb` | 19194（低模骨架 11678，倒角 213 件） | 13.60×13.40×15.10 m | 10.2%（9.7+0.5） | 同上 | PASS 10 / WARN 0 / FAIL 0 |
+
+- 三座均 0 细分 / 0 骨 / 0 动画 / 0 相机 / 0 灯；min_z = 0.0000；每个正式目录只包含 2 个交付文件（GLB + 图标）。图标 256×256 RGBA，四角 alpha=0，四边≥2 px 全透明，48/64 px 可读性见 `ART_03_图标缩略对照.png`。
+- 证据根：`_temp_qc/ART_03/`；渲染原片：`_temp_qc/ART_03/_tiles/`；交付/图标核验：`ART_03_交付核验.json`、`ART_03_图标技术核验.json`。
+- 已知保留：骑士营 6.6%、民兵营 6.9% 队色在硬区间 5–22% 内但低于舒适区 10–18%，QC 给 1 条 advisory WARN；未为了凑百分比人为加蓝面。旧 `config_paths.json`、`_微缩` 删除等为接手前工作树已有改动，不属本任务。
+
+---
+
+## ART_04 · BUILDING_DELIVERY_V2.2（2026-12-20）
+
+**正式命名（唯一生产口径）**
+
+```text
+建筑/联盟/<建筑名>/<建筑名>.glb
+建筑/联盟/<建筑名>/<建筑名>.png     # 256×256 RGBA 透明图标
+```
+
+- 旧 `<名>.glb` 展示版、`_手游_近/中/远`、`_低模`、`_建造/升级/科研/训练`、旧图标全部移入各建筑 `_历史版本/`，不删除。
+- 既有 14 座：正式 `<名>.glb` = 原 `<名>_手游_近.glb`（逐字节一致，游戏实际使用版）。
+- 本批修订 4 座：由 `gen_art04.py` 重新生成；不调用 `build_grounded_courtyard()`，GLB 策略 `ground_platform=false`，直接落在 `z=0` 地形。
+- 工具已同步：`ArchBuilder.export()` 写 `WAR_ISLAND_ART_04` 策略；`wi_qc_validator.py` 支持 ART_04 策略 / `ground_platform` / `DELIVERY_NAME` 门禁；`wi_studio.infer_kind()` 把 `建筑/` 路径优先判为 building；`gen_batch_3_1.py` 的 `BUILDINGS` 已切到正式名与 ART_04 生成器；`资产清单.json` / `资产索引.json` / `预览.html` / `index.html` 已切到正式名。
+
+**复现命令（工程根目录）**
+
+```bash
+# 1) 生成四座正式 GLB
+"D:/bl2/blender.exe" -b --factory-startup --python 工具与脚本/generators/gen_art04.py -- --asset all
+
+# 2) 严格 QC（4 座新建筑，building_new）
+for n in 骑士营 民兵营 靶场 礼拜堂; do
+  "D:/bl2/blender.exe" -b --factory-startup --python 工具与脚本/studio/wi_qc_validator.py -- \
+    --glb "建筑/联盟/$n/$n.glb" --kind building_new --no_sheet --report_json "_temp_qc/ART_04/qc_$n.json"
+done
+
+# 3) 18 座透明图标（512 渲染 → 预乘 alpha Lanczos 256）
+"C:/Program Files/Python312/python.exe" 工具与脚本/studio/wi_art04_icons_batch.py
+
+# 4) 视觉证据（旧/新对照、泥模/剪影、同框、九格）与队色掩码
+"D:/bl2/blender.exe" -b --factory-startup --python 工具与脚本/studio/wi_art04_stage.py -- --mode all
+for n in 骑士营 民兵营 靶场 礼拜堂 兵营 农场 铁匠铺 伐木场; do
+  for spec in "icon512 34 28 512" "icon64 34 28 64" "icon48 34 28 48" "game512 0 58 512"; do set -- $spec
+    "D:/bl2/blender.exe" -b --factory-startup --python 工具与脚本/studio/wi_art04_metrics.py -- \
+      --glb "建筑/联盟/$n/$n.glb" --mask "_temp_qc/ART_04/_masks/${n}_$1.png" \
+      --stats "_temp_qc/ART_04/_masks/${n}_$1.json" --az $2 --el $3 --res $4
+  done
+done
+
+# 5) 合成审查图 + 交付 JSON + 清单/索引 + 反例测试 + 自检
+"C:/Program Files/Python312/python.exe" 工具与脚本/studio/wi_art04_validate.py --self-test
+"C:/Program Files/Python312/python.exe" 工具与脚本/studio/wi_art04_compose.py
+"C:/Program Files/Python312/python.exe" 工具与脚本/studio/wi_art04_index.py
+"C:/Program Files/Python312/python.exe" 工具与脚本/studio/wi_art04_validate.py
+"D:/bl2/blender.exe" -b --factory-startup --python 工具与脚本/studio/wi_qc_validator.py -- --self_test
+```
+
+**ART_04 交付数据（实测）**
+
+| 建筑 | 三角面（仅统计） | 尺寸 W×D×H | 网格队色 | 可见队色 图标 512 / 64 / 48 | 可见队色 玩法 58° | QC |
+|---|---|---|---|---|---|---|
+| 骑士营 | 23072 | 12.84×10.28×18.14 m | 12.7% | 14.0% / 10.1% / 9.4% | 23.8% | PASS 11/11 |
+| 民兵营 | 15257 | 13.32×7.59×5.58 m | 17.8% | 23.8% / 17.0% / 16.1% | 27.0% | PASS 11/11 |
+| 靶场 | 12794 | 10.41×11.46×10.84 m | 15.2% | 24.9% / 21.1% / 20.9% | 32.4% | PASS 11/11 |
+| 礼拜堂 | 19218 | 12.81×12.83×14.88 m | 11.9% | 27.9% / 25.0% / 24.9% | 39.8% | PASS 11/11 |
+
+- 证据根：`_temp_qc/ART_04/`；命名迁移表：`ART_04_资产命名迁移表.json`；交付核验：`ART_04_交付核验.json`；队色掩码：`_masks/`；渲染原片：`_tiles/`。
+- 既有 14 座几何未改，严格 QC 中会继承历史资产既有特征（低队色网格面积 / 部分旧式软法线），已在交付核验 JSON 标为 `legacy_exception`，不削弱门禁。

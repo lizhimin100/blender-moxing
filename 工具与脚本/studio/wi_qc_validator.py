@@ -1,15 +1,28 @@
 # -*- coding: utf-8 -*-
-"""wi_qc_validator.py —— 建模资产「硬门禁」体检 + 4 格对照表（v3.0 实测真值口径）。
+"""wi_qc_validator.py —— 建模资产「硬门禁」体检 + 4 格对照表（v4 / ART_03 实测真值口径）。
 
 六道门，**默认与 `--strict` 都是硬门禁**（v3 起不再有"默认只报建议"的宽松档）：
 
   1. TRI_BUDGET          三角面上限（剔掉导入器塞的探针网格再数）
+                         ★ ART_03：建筑（building / building_new）**不设三角面上限**，
+                         只记录实测面数（informational），永不因面数 FAIL/WARN。
   2. ORIGIN_GROUND       脚底落在原点：min_z 卡死 + 水平「脚底中心」卡死
-  3. SCALE_CLEAN         网格/骨架的 scale 必须都是 1（导出时没烘过变换）
+  3. SCALE_CLEAN         网格/骨架的 scale 必须都是 1（导出时没烘过变换；含显式负缩放检查）
   4. MATERIAL_CONTRACT   材质槽必须是工程真值（主体/team/team_trim/自发光），
                          且队伍色面积占比落在 [5%, 22%]
   5. RIG_AND_SKIN        单骨骼刚性蒙皮（每顶点 1 根骨、权重 1.0）+ 骨骼数对得上
   6. NO_FLOATING_ISLANDS 没有相机/灯/孤立碎块（按 5cm 体素连通性判定）
+
+建筑追加门禁（ART_03）
+------------------------------------------------------------
+  · NORMAL_ATTRIBUTE（仅建筑）：直接解析 GLB 二进制，要求**每个** primitive 都导出
+    NORMAL，且 NORMAL accessor 与 POSITION 同 count、VEC3、FLOAT、有限且近似单位长度；
+    并回读验证平面着色的角法线与面法线一致（默认 ≤ 5°）。
+  · STYLE_CLEAN（建筑增强）：0 SUBSURF 修改器 + 全平面着色；并解析
+    `scenes[0].extras.wi_art03_policy`（JSON 字符串），要求
+    `subdivision_used == false`、`subdivision_level == 0`、`normals_exported == true`。
+    `--kind building_new` 必须带该策略（缺失即 FAIL）；旧 `building` 无策略时跳过
+    （advisory），但策略存在且声明的细分违规则照样 FAIL。
 
 用法
 ------------------------------------------------------------
@@ -17,7 +30,8 @@
       --glb "Content/art/模型/方块人/方块人_联盟步兵.glb" --kind unit \
       --out_qc _qa/qc/步兵_1600x480.png --report_json _qa/qc/步兵.json
 
-  加 `--soft_budget`：**只**给 tower/building 的三角面开存量资产宽限（报 WARN 不判死）。
+  加 `--soft_budget`：**只**给 tower 的三角面开存量资产宽限（报 WARN 不判死）；
+  建筑不再需要此开关（建筑面数恒为 informational PASS）。
   加 `--strict`     ：把剩余的"建议项"（队伍色舒适区、骨骼命名约定）升级成硬门禁。
   加 `--ref <glb>`  ：换掉第 4 格的对照基准（默认单位=联盟步兵，建筑=兵营）。
   加 `--no_sheet`   ：只跑门禁、不渲 4 格对照表（反向验证/批量体检时用）。
@@ -25,9 +39,10 @@
                       tris 换成给定值再过门禁 —— 用来反着验"门禁真的会 FAIL"。
   加 `--self_test`  ：纯函数自检（不加载任何 GLB），把阈值两头的正反例各跑一遍。
 
-阈值口径（v3.0 实测）
+阈值口径（v4）
 ------------------------------------------------------------
-三角面：unit/gnoll ≤ 3800 · slime ≤ 1500 · cavalry ≤ 4500 · tower/building ≤ 4500。
+三角面：unit/gnoll ≤ 3800 · slime ≤ 1500 · cavalry ≤ 4500 · tower ≤ 4500 ·
+       building / building_new = 无上限（仅记录实测面数，metrics.budget=null）。
 落地：单兵族 min_z ∈ [-0.02, +0.02]、脚底中心 max(|x|,|y|) ≤ 0.25m；
       塔/建筑 min_z ∈ [-0.06, +0.01]（齐平 0.000 与埋 5cm 裙边都算过，飘起 >1cm 判死）。
 队伍色：硬区间 [5%, 22%]；落在 [10%, 18%] 之外只印一行提示（史莱姆豁免）。
@@ -52,6 +67,7 @@ import os
 import struct
 import sys
 import time
+from pathlib import Path
 
 import bpy
 from mathutils import Vector
@@ -61,21 +77,31 @@ import wi_studio as ws  # noqa: E402  （共用渲染/合成/机位，避免两�
 
 # ------------------------------------------------------------------ 规格表
 
-SPEC_ID = "WI_STAGE1B_TRANSPARENT_ICON_AND_QC_CALIBRATION_V3"
+SPEC_ID = "WI_ART04_BUILDING_QC_V5"
+
+#: 建筑类 kind：不设三角面上限（仅在 TRI_BUDGET 里记录实测值）
+BUILDING_KINDS = ("building", "building_new")
 
 #: 种类 → 三角面**硬上限**（v3 实测：步兵 3356 / 兵营 17440）。
-#: 兵营这类存量资产只在 `--soft_budget` 下宽限，单兵族永远不宽限。
+#: ★ ART_03：building 不设上限（None = informational），不再有 4500 的拒绝阈值。
 BUDGETS = {
     "unit": 3800,
     "gnoll": 3800,
     "slime": 1500,
     "cavalry": 4500,
     "tower": 4500,
-    "building": 4500,
+    "building": None,
 }
 
-#: 只有这两种能在 --soft_budget 下豁免面数（存量资产通道）
-BUDGET_SOFT_KINDS = ("tower", "building")
+#: 存量资产面数宽限只对 tower 生效（建筑恒为 informational，不再需要 --soft_budget）
+BUDGET_SOFT_KINDS = ("tower",)
+
+#: ART_03 工艺策略：GLB `scenes[0].extras.wi_art03_policy`（JSON 字符串）
+POLICY_SCENE_KEY = "wi_art03_policy"
+
+#: NORMAL 长度容差（unit-ish）与回读平面角法线对 face normal 的最大允许夹角
+NORMAL_LEN_BAND = (0.95, 1.05)
+CORNER_NORMAL_MAX_DEG = 5.0
 
 BONES = {"unit": (25, 25), "gnoll": (26, 27), "cavalry": (41, 41),
          "slime": (3, 3), "tower": (0, 0), "building": (0, 0)}
@@ -103,7 +129,12 @@ VOXEL = 0.05               # 连通性体素边长（m）
 #: 比例对照基准件 —— ★ 移植补丁：原版写死 `Content/art/模型/...`，换机找不到。
 #: 现在从 wi_studio 的 ART_ROOT（= 工程根/assets）拼，仍然不出现盘符。
 def _ref(rel: str) -> str:
-    return os.path.join(ws.ART_ROOT, rel)
+    # 工程实际资产在仓库根下（建筑/…、单位/…）；兼容旧 assets/ 布局。
+    for base in (ws.GAME_ROOT, ws.ART_ROOT):
+        p = os.path.join(base, rel)
+        if os.path.exists(p):
+            return p
+    return os.path.join(ws.GAME_ROOT, rel)
 
 
 REF_DEFAULT = {
@@ -111,28 +142,239 @@ REF_DEFAULT = {
     "gnoll": _ref("单位/联盟/联盟步兵/方块人_联盟步兵.glb"),
     "cavalry": _ref("单位/联盟/联盟步兵/方块人_联盟步兵.glb"),
     "slime": _ref("单位/联盟/联盟步兵/方块人_联盟步兵.glb"),
-    "tower": _ref("建筑/联盟/兵营/兵营.glb"),
-    "building": _ref("建筑/联盟/兵营/兵营.glb"),
+    "tower": _ref("建筑/联盟/兵营/兵营_手游_近.glb"),
+    "building": _ref("建筑/联盟/兵营/兵营_手游_近.glb"),
 }
 
 
 # ------------------------------------------------------------------ 原始 GLB 解析
 
-def glb_json(path: str) -> dict:
-    """直接读 GLB 容器里的 JSON 块 —— 文件层的真值（不受导入器影响）。"""
+_GLB_JSON_CHUNK = 0x4E4F534A
+_GLB_BIN_CHUNK = 0x004E4942
+_TYPE_NCOMP = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4,
+               "MAT2": 4, "MAT3": 9, "MAT4": 16}
+_COMP_FMT = {5120: ("b", 1), 5121: ("B", 1), 5122: ("h", 2),
+             5123: ("H", 2), 5125: ("I", 4), 5126: ("f", 4)}
+
+
+def glb_chunks(path: str):
+    """直接读 GLB 容器 → (JSON 块 dict, BIN 块 bytes)。文件层真值，不经导入器。"""
     with open(path, "rb") as f:
         data = f.read()
+    if len(data) < 12:
+        raise ValueError("GLB 过短：%s" % path)
     magic, version, length = struct.unpack_from("<III", data, 0)
     if magic != 0x46546C67:
         raise ValueError("不是 GLB 文件：%s" % path)
+    end = min(length, len(data))
     off = 12
-    while off < length:
+    j = {}
+    bin_data = b""
+    while off + 8 <= end:
         clen, ctype = struct.unpack_from("<II", data, off)
         off += 8
-        if ctype == 0x4E4F534A:                 # 'JSON'
-            return json.loads(data[off:off + clen].decode("utf-8"))
+        chunk = data[off:off + clen]
+        if ctype == _GLB_JSON_CHUNK:
+            j = json.loads(chunk.decode("utf-8"))
+        elif ctype == _GLB_BIN_CHUNK:
+            bin_data = chunk
         off += clen
-    return {}
+    return j, bin_data
+
+
+def glb_json(path: str) -> dict:
+    """直接读 GLB 容器里的 JSON 块 —— 文件层的真值（不受导入器影响）。"""
+    return glb_chunks(path)[0]
+
+
+def _accessor_values(j: dict, bin_data: bytes, idx: int, ncomp: int):
+    """按 GLB 二进制块读一个 accessor → list[tuple]；不支持 sparse。"""
+    accessors = j.get("accessors") or []
+    acc = accessors[idx]
+    n = int(acc.get("count", 0))
+    if acc.get("sparse") is not None:
+        raise ValueError("sparse accessor 不支持")
+    bv_i = acc.get("bufferView")
+    if bv_i is None:
+        return [(0,) * ncomp] * n
+    bvs = j.get("bufferViews") or []
+    if bv_i < 0 or bv_i >= len(bvs):
+        raise ValueError("bufferView 下标 %s 越界" % bv_i)
+    bv = bvs[bv_i]
+    ct = int(acc.get("componentType", -1))
+    if ct not in _COMP_FMT:
+        raise ValueError("未知 componentType=%s" % acc.get("componentType"))
+    fmt, csize = _COMP_FMT[ct]
+    stride = int(bv.get("byteStride") or (csize * ncomp))
+    if stride < csize * ncomp:
+        raise ValueError("byteStride=%d 小于元素宽度" % stride)
+    buffers = j.get("buffers") or [{}]
+    buf_idx = int(bv.get("buffer", 0))
+    buf_off = 0
+    if buf_idx == 0 and buffers:
+        buf_off = int(buffers[0].get("byteOffset", 0))
+    start = buf_off + int(bv.get("byteOffset", 0)) + int(acc.get("byteOffset", 0))
+    need = ((n - 1) * stride + csize * ncomp) if n else 0
+    if start < 0 or start + need > len(bin_data):
+        raise ValueError("accessor 越界（需 %d 字节，实有 %d）"
+                         % (start + need, len(bin_data)))
+    if stride == csize * ncomp:
+        flat = struct.unpack_from("<%d%s" % (n * ncomp, fmt), bin_data, start)
+        return [flat[i * ncomp:(i + 1) * ncomp] for i in range(n)]
+    return [struct.unpack_from("<%d%s" % (ncomp, fmt), bin_data, start + i * stride)
+            for i in range(n)]
+
+
+def eval_normals_payload(j: dict, bin_data: bytes):
+    """GLB 层 NORMAL 属性校验 → (ok, problems, data)。纯函数，自检与门禁共用。
+
+    判据（每个 mesh primitive）：
+      · 必须有 attributes.NORMAL；
+      · NORMAL accessor 与 POSITION accessor 的 count 相等、type=VEC3、componentType=FLOAT；
+      · 实读二进制：全部有限、长度落在 NORMAL_LEN_BAND（近似单位法线）。
+    """
+    problems = []
+    meshes = j.get("meshes") or []
+    accessors = j.get("accessors") or []
+    n_prims = 0
+    n_with = 0
+    missing = []
+    bad_acc = []
+    min_len = None
+    max_len = None
+    nonfinite = 0
+    bad_len = 0
+    lo_len, hi_len = NORMAL_LEN_BAND
+
+    for mi, mesh in enumerate(meshes):
+        for pi, prim in enumerate(mesh.get("primitives") or []):
+            n_prims += 1
+            tag = "%s[%d].prim[%d]" % (mesh.get("name", "mesh"), mi, pi)
+            attrs = prim.get("attributes") or {}
+            if "NORMAL" not in attrs:
+                missing.append(tag)
+                continue
+            n_with += 1
+            if "POSITION" not in attrs:
+                bad_acc.append("%s 缺 POSITION 对照" % tag)
+                continue
+            try:
+                nidx = int(attrs["NORMAL"])
+                pidx = int(attrs["POSITION"])
+                acc_n = accessors[nidx]
+                acc_p = accessors[pidx]
+            except Exception:
+                bad_acc.append("%s accessor 下标无效" % tag)
+                continue
+            why = []
+            if acc_n.get("type") != "VEC3":
+                why.append("type=%s≠VEC3" % acc_n.get("type"))
+            if int(acc_n.get("componentType", -1)) != 5126:
+                why.append("componentType=%s≠FLOAT(5126)" % acc_n.get("componentType"))
+            if int(acc_n.get("count", -1)) != int(acc_p.get("count", -2)):
+                why.append("count=%s≠POSITION.count=%s"
+                           % (acc_n.get("count"), acc_p.get("count")))
+            if why:
+                bad_acc.append("%s NORMAL %s" % (tag, "、".join(why)))
+                continue
+            try:
+                vecs = _accessor_values(j, bin_data, nidx, 3)
+            except Exception as exc:
+                bad_acc.append("%s NORMAL 读取失败：%s" % (tag, exc))
+                continue
+            want_n = int(acc_n.get("count", 0))
+            if vecs is None or len(vecs) != want_n:
+                bad_acc.append("%s NORMAL 实读 %s ≠ count %d"
+                               % (tag, "None" if vecs is None else len(vecs), want_n))
+                continue
+            for x, y, z in vecs:
+                if not (math.isfinite(x) and math.isfinite(y) and math.isfinite(z)):
+                    nonfinite += 1
+                    continue
+                L = math.sqrt(x * x + y * y + z * z)
+                if min_len is None or L < min_len:
+                    min_len = L
+                if max_len is None or L > max_len:
+                    max_len = L
+                if not (lo_len <= L <= hi_len):
+                    bad_len += 1
+
+    if n_prims == 0:
+        problems.append("GLB 无 mesh primitive")
+    if missing:
+        problems.append("%d/%d 个 primitive 缺 NORMAL 属性：%s"
+                        % (len(missing), n_prims, ", ".join(missing[:4])))
+    if bad_acc:
+        problems.append("NORMAL accessor 不符合契约：%s" % "；".join(bad_acc[:4]))
+    if nonfinite:
+        problems.append("NORMAL 含 %d 个非有限值" % nonfinite)
+    if bad_len:
+        problems.append("NORMAL 有 %d 个非单位向量（长度需在 %.2f~%.2f）"
+                        % (bad_len, lo_len, hi_len))
+    data = {"primitives": n_prims, "with_normal": n_with,
+            "missing": missing, "accessor_problems": bad_acc,
+            "nonfinite": nonfinite, "bad_length": bad_len,
+            "min_length": None if min_len is None else round(min_len, 5),
+            "max_length": None if max_len is None else round(max_len, 5),
+            "length_band": [lo_len, hi_len]}
+    return (not problems), problems, data
+
+
+def eval_building_policy(raw, require: bool = False):
+    """ART_03 建筑工艺策略判定 → (status, problems, info)。
+
+    status ∈ PASS / FAIL / SKIP（SKIP=旧 building 资产没有策略且不强制）。
+    策略存在时，任何细分使用（subdivision_used != false / subdivision_level != 0）
+    或 normals_exported != true 一律 FAIL。
+    """
+    if raw is None:
+        if require:
+            return "FAIL", ["scene.extras.%s 缺失（building_new 必须写入工艺策略）"
+                            % POLICY_SCENE_KEY], {}
+        return "SKIP", [], {}
+    try:
+        if isinstance(raw, dict):
+            pol = raw
+        elif isinstance(raw, str):
+            pol = json.loads(raw)
+            if not isinstance(pol, dict):
+                raise ValueError("策略 JSON 不是对象")
+        else:
+            raise ValueError("策略类型 %s 不可解析" % type(raw).__name__)
+    except Exception as exc:
+        return "FAIL", ["%s 不是合法 JSON 对象：%s" % (POLICY_SCENE_KEY, exc)], {}
+    problems = []
+    sub_used = pol.get("subdivision_used", None)
+    sub_level = pol.get("subdivision_level", None)
+    normals = pol.get("normals_exported", None)
+    if sub_used is not False:
+        problems.append("subdivision_used=%r（必须为 false：ART_03 禁止细分）" % (sub_used,))
+    if (isinstance(sub_level, bool) or not isinstance(sub_level, (int, float))
+            or sub_level != 0):
+        problems.append("subdivision_level=%r（必须为 0：ART_03 禁止细分）" % (sub_level,))
+    if normals is not True:
+        problems.append("normals_exported=%r（必须为 true）" % (normals,))
+    schema = pol.get("schema")
+    if schema not in ("WAR_ISLAND_ART_03", "WAR_ISLAND_ART_04"):
+        problems.append("schema=%r（只认 WAR_ISLAND_ART_03 / WAR_ISLAND_ART_04）" % (schema,))
+    ground_platform = pol.get("ground_platform", None)
+    standard = pol.get("delivery_standard", None)
+    if schema == "WAR_ISLAND_ART_04":
+        if ground_platform is not False:
+            problems.append("ground_platform=%r（ART_04 新建筑必须直接落地：false）" % (ground_platform,))
+        if standard != "BUILDING_DELIVERY_V2.2":
+            problems.append("delivery_standard=%r（必须为 BUILDING_DELIVERY_V2.2）" % (standard,))
+    info = {"schema": schema,
+            "subdivision_used": sub_used,
+            "subdivision_level": sub_level,
+            "normals_exported": normals,
+            "bevel_policy": pol.get("bevel_policy"),
+            "triangle_budget": pol.get("triangle_budget"),
+            "ground_platform": ground_platform,
+            "delivery_standard": standard}
+    if problems:
+        return "FAIL", problems, info
+    return "PASS", [], info
 
 
 # ------------------------------------------------------------------ 几何测量
@@ -326,9 +568,22 @@ def _fmt(v, n=2):
 
 # ---- 纯阈值判定：门禁与自检共用同一份实现，杜绝"两套口径" ----
 
+def tri_budget(kind: str):
+    """该 kind 的三角面硬上限；建筑返回 None（不设上限，仅记录 informational）。"""
+    if kind in BUILDING_KINDS:
+        return None
+    return BUDGETS.get(kind, BUDGETS["unit"])
+
+
 def eval_tri(tris: int, kind: str, soft: bool):
-    """三角面判定 → (ok, status, msg)。`soft` 只给 tower/building 开宽限。"""
-    cap = BUDGETS.get(kind, BUDGETS["unit"])
+    """三角面判定 → (ok, status, msg)。
+
+    · 建筑（building / building_new）：无上限，恒 PASS（informational，仅记录面数）；
+    · 其余类别：超过硬上限判 FAIL；`soft` 只给 tower 开 WARN 宽限。
+    """
+    cap = tri_budget(kind)
+    if cap is None:
+        return True, "PASS", ("tris %d · 建筑不设三角面上限（informational 仅记录）" % tris)
     if tris <= cap:
         return True, "PASS", ("tris %d / 上限 %d · %d%%"
                               % (tris, cap, round(100.0 * tris / cap)))
@@ -341,7 +596,7 @@ def eval_tri(tris: int, kind: str, soft: bool):
 
 def eval_origin(min_z: float, cx: float, cy: float, kind: str):
     """落地判定 → (ok, problems)。塔/建筑只看 min_z；单兵族还要看脚底中心。"""
-    static = kind in ("tower", "building")
+    static = (kind == "tower") or (kind in BUILDING_KINDS)
     problems = []
     if static:
         if not (SKIRT_RANGE[0] <= min_z <= SKIRT_RANGE[1]):
@@ -405,12 +660,19 @@ def eval_grip(dist: float, limit: float = 0.04):
 
 
 def check_tri(b, kind, soft, strict=False, inj=None):
-    cap = BUDGETS.get(kind, BUDGETS["unit"])
+    cap = tri_budget(kind)
     n = int((inj or {}).get("tris", tri_count(b)))
     ok, status, msg = eval_tri(n, kind, soft)
-    data = {"tris": n, "budget": cap, "ratio": round(n / float(cap), 3),
-            "junk": b.junk, "soft": bool(soft),
-            "injected": "tris" in (inj or {})}
+    if cap is None:
+        # 建筑：只记录实测面数；budget/cap/ratio 全为 null，不做任何除法
+        data = {"tris": n, "budget": None, "cap": None, "ratio": None,
+                "policy": "informational", "junk": b.junk,
+                "soft": bool(soft), "injected": "tris" in (inj or {})}
+    else:
+        data = {"tris": n, "budget": cap, "cap": cap,
+                "ratio": round(n / float(cap), 3), "policy": "hard_cap",
+                "junk": b.junk, "soft": bool(soft),
+                "injected": "tris" in (inj or {})}
     return Check("TRI_BUDGET", status, msg, data, advisory=(status != "PASS"))
 
 
@@ -423,7 +685,7 @@ def check_origin(b, kind, soft, strict=False, inj=None):
     · 塔/建筑：只看 min_z ∈ [-0.06,+0.01]，**不卡水平中心**（占地形状本来就偏心）。
     """
     inj = inj or {}
-    static = kind in ("tower", "building")
+    static = (kind == "tower") or (kind in BUILDING_KINDS)
     min_z = float(inj.get("min_z", b.mn.z))
     fc = footprint_center(b, 1.0 if static else 0.08)
     cx = float(inj.get("center_x", fc.x))
@@ -446,17 +708,24 @@ def check_origin(b, kind, soft, strict=False, inj=None):
 
 def check_scale(b):
     bad = []
+    neg = []
     for o in list(b.meshes) + ([b.armature] if b.armature else []):
         s = o.scale
-        if max(abs(s[0] - 1.0), abs(s[1] - 1.0), abs(s[2] - 1.0)) > 1e-4:
+        if min(s[0], s[1], s[2]) < -1e-6:
+            neg.append("%s=(%.4f,%.4f,%.4f)" % (o.name, s[0], s[1], s[2]))
+        elif max(abs(s[0] - 1.0), abs(s[1] - 1.0), abs(s[2] - 1.0)) > 1e-4:
             bad.append("%s=(%.4f,%.4f,%.4f)" % (o.name, s[0], s[1], s[2]))
-    if bad:
-        return Check("SCALE_CLEAN", "FAIL",
-                     "变换没烘：%s → 导出前 apply scale" % "; ".join(bad[:4]),
-                     {"bad": bad})
+    if bad or neg:
+        msgs = []
+        if neg:
+            msgs.append("存在负缩放（镜像未烘）：%s" % "; ".join(neg[:4]))
+        if bad:
+            msgs.append("变换没烘：%s → 导出前 apply scale" % "; ".join(bad[:4]))
+        return Check("SCALE_CLEAN", "FAIL", "；".join(msgs),
+                     {"bad": bad, "negative_scales": neg})
     return Check("SCALE_CLEAN", "PASS",
-                 "%d 个网格 + 骨架 scale 都是 1" % len(_mesh_objs(b)),
-                 {"objects": len(_mesh_objs(b))})
+                 "%d 个网格 + 骨架 scale 都是 1（无负缩放）" % len(_mesh_objs(b)),
+                 {"objects": len(_mesh_objs(b)), "negative_scales": []})
 
 
 def check_material(b, kind, soft, strict=False, inj=None):
@@ -613,35 +882,166 @@ def check_spec(b, cat):
     return Check("SPEC_COUNTS", "FAIL", "；".join(bad), data)
 
 
-def check_style(b):
-    """0 SUBSURF + 全平面着色（本任务硬门禁）。
+def check_style(b, glb_path=None, kind=None, cat=None):
+    """0 SUBSURF + 全平面着色（本任务硬门禁）+ 建筑 ART_03 工艺策略。
 
     Catmull-Clark 会把薄板揉成鹅卵石；平滑着色会让方块件的棱线糊掉，
     这两项在渲染里是"一眼假"的来源，所以直接判死。
+
+    ★ ART_03 建筑增强：GLB 导出带 export_normals=True 时，平面着色面在 Blender 5.1.2
+      回读仍为 `polygon.use_smooth == False`（见 _temp_qc/ART_03/_probe 实测）。
+      同时解析 `scenes[0].extras.wi_art03_policy`：
+        - 要求 subdivision_used == False、subdivision_level == 0、normals_exported == True；
+        - `building_new` 必须存在该策略（缺失 FAIL）；
+        - 旧 `building` 无策略时跳过（advisory，不破坏存量资产）；策略存在但违规仍 FAIL。
     """
     subs = []
     smooth = 0
     total = 0
     per = []
+    flag_smooth = 0
     for o in _mesh_objs(b):
         for m in o.modifiers:
             if m.type == "SUBSURF":
                 subs.append("%s.%s" % (o.name, m.name))
-        s = sum(1 for p in o.data.polygons if p.use_smooth)
+        me = o.data
+        flag_smooth += sum(1 for p in me.polygons if p.use_smooth)
+        cn = getattr(me, "corner_normals", None)
+        s = 0
+        for p in me.polygons:
+            # 只对非退化面（面积 > 1e-6 m²）做可视平面判定：角法线须贴合面法线（≤1°）。
+            # 不能直接用 polygon.use_smooth：带 NORMAL 导出再回读时，共面三角形也会被标 True，
+            # 但实际角法线仍等于面法线，视觉上是平面着色。
+            if p.area <= 1e-6:
+                continue
+            pn = p.normal
+            if pn.length < 1e-9:
+                continue
+            smoothed = False
+            if cn is not None:
+                pn = pn.normalized()
+                for li in p.loop_indices:
+                    v = cn[li].vector
+                    if v.length < 1e-9:
+                        continue
+                    d = max(-1.0, min(1.0, v.normalized().dot(pn)))
+                    if math.degrees(math.acos(d)) > 1.0:
+                        smoothed = True
+                        break
+            else:
+                smoothed = bool(p.use_smooth)
+            if smoothed:
+                s += 1
         smooth += s
-        total += len(o.data.polygons)
+        total += len(me.polygons)
         if s:
-            per.append("%s(%d/%d)" % (o.name, s, len(o.data.polygons)))
-    data = {"subsurf": subs, "smooth_faces": smooth, "faces": total}
+            per.append("%s(%d/%d)" % (o.name, s, len(me.polygons)))
+    data = {"subsurf": subs, "smooth_faces": smooth, "faces": total,
+            "use_smooth_flag_faces": flag_smooth,
+            "criterion": "corner normal vs face normal > 1deg on non-sliver faces; polygon.use_smooth flag is informational"}
     probs = []
     if subs:
         probs.append("存在细分修改器 %s" % subs)
     if smooth:
-        probs.append("%d/%d 个面是平滑着色：%s" % (smooth, total, ", ".join(per[:4])))
+        probs.append("%d/%d 个面实际平滑着色（角法线偏离面法线 >1°）：%s"
+                     % (smooth, total, ", ".join(per[:4])))
+
+    is_building = (kind in BUILDING_KINDS) or (cat == "building_new")
+    policy_status = None
+    if is_building and glb_path:
+        require = (cat == "building_new") or (kind == "building_new")
+        data["policy_required"] = require
+        try:
+            j = glb_json(glb_path)
+            scenes = j.get("scenes") or []
+            extras = (scenes[0].get("extras") or {}) if scenes else {}
+            raw = extras.get(POLICY_SCENE_KEY) if isinstance(extras, dict) else None
+        except Exception as exc:
+            raw = None
+            policy_status = "FAIL"
+            data["policy_status"] = "FAIL"
+            data["policy"] = None
+            probs.append("无法读取 GLB scene.extras：%s" % exc)
+        if policy_status != "FAIL":
+            status, pol_probs, info = eval_building_policy(raw, require)
+            policy_status = status
+            data["policy_status"] = status
+            data["policy"] = None if status == "SKIP" else info
+            if status == "FAIL":
+                probs.extend(pol_probs)
+
     if probs:
         return Check("STYLE_CLEAN", "FAIL", "；".join(probs), data)
+    tail = ""
+    if policy_status == "PASS":
+        tail = " · 策略 0 细分/法线已导出"
+    elif policy_status == "SKIP":
+        tail = " · 旧资产无 wi_art03_policy（跳过）"
     return Check("STYLE_CLEAN", "PASS",
-                 "0 SUBSURF · %d 个面全部平面着色" % total, data)
+                 "0 SUBSURF · %d 个面全部平面着色%s" % (total, tail), data)
+
+
+def check_normal_attribute(b, glb_path, kind):
+    """NORMAL_ATTRIBUTE（仅建筑；非建筑返回 None 不改变检查集）。
+
+    文件层：每个 primitive 都含 NORMAL，且 NORMAL accessor 与 POSITION 同 count、
+    VEC3、FLOAT、全部有限且长度近似 1。
+    回读层：平面着色多边形的角法线必须贴合面法线（默认 ≤ CORNER_NORMAL_MAX_DEG）。
+    """
+    if kind not in BUILDING_KINDS:
+        return None
+    try:
+        j, bin_data = glb_chunks(glb_path)
+    except Exception as exc:
+        return Check("NORMAL_ATTRIBUTE", "FAIL", "GLB 解析失败：%s" % exc, {})
+    ok, problems, data = eval_normals_payload(j, bin_data)
+
+    checked = 0
+    bad_corners = 0
+    max_dev = 0.0
+    for o in _mesh_objs(b):
+        me = o.data
+        cn = getattr(me, "corner_normals", None)
+        if cn is None:
+            continue
+        for p in me.polygons:
+            # 面积 ≤ 1e-6 m² 的针状/退化三角面法线数值无意义（已由导出清理删主要退化面）
+            if p.area <= 1e-6:
+                continue
+            pn = p.normal
+            if pn.length < 1e-9:
+                continue
+            for li in p.loop_indices:
+                checked += 1
+                v = cn[li].vector
+                d = max(-1.0, min(1.0, v.x * pn.x + v.y * pn.y + v.z * pn.z))
+                ang = math.degrees(math.acos(d))
+                if ang > max_dev:
+                    max_dev = ang
+                if ang > CORNER_NORMAL_MAX_DEG:
+                    bad_corners += 1
+    data["corner_flat_checked"] = checked
+    data["corner_flat_max_dev_deg"] = round(max_dev, 4)
+    data["corner_flat_bad"] = bad_corners
+    data["corner_flat_limit_deg"] = CORNER_NORMAL_MAX_DEG
+    if checked == 0:
+        data["corner_flat_note"] = "无平面着色面可回读（平滑面由 STYLE_CLEAN 判）"
+    elif bad_corners:
+        problems = list(problems) + [
+            "回读平面角法线偏离面法线：%d/%d 个角 > %.1f°（最大 %.2f°）"
+            % (bad_corners, checked, CORNER_NORMAL_MAX_DEG, max_dev)]
+        ok = False
+
+    if not ok:
+        return Check("NORMAL_ATTRIBUTE", "FAIL", "；".join(problems), data)
+    lo = data.get("min_length")
+    hi = data.get("max_length")
+    len_txt = ("%.3f~%.3f" % (lo, hi)) if (lo is not None and hi is not None) else "n/a"
+    return Check("NORMAL_ATTRIBUTE", "PASS",
+                 "%d/%d primitive 含 NORMAL（count=POSITION/VEC3/FLOAT，长度 %s）· "
+                 "平面角法线最大偏差 %s（%d 角）"
+                 % (data["with_normal"], data["primitives"], len_txt,
+                    ("%.3f°" % max_dev) if checked else "n/a", checked), data)
 
 
 # ------------------------------------------------------------------ 姿态相关门禁
@@ -1069,8 +1469,11 @@ def render_sheet(b, kind, faction, out_qc, result, metrics, ref_path, soft, size
         tags.append(shot["tag"])
 
     # 第 4 格：1m 格地板 + 同框参考件（真尺寸对比，不许缩放）
+    ref_label = "步兵"
+    if ref_path:
+        ref_label = os.path.basename(ref_path).replace("_手游_近.glb", "").replace(".glb", "")
     shot4 = dict(focal=50.0, az=-36.0, pitch=16.0, fill=0.80, axis="max",
-                 target_z=0.5, z_lo=0.0, tag="4 并排比例对照（基准：步兵）")
+                 target_z=0.5, z_lo=0.0, tag="4 并排比例对照（基准：%s）" % ref_label)
     ref = os.path.abspath(ref_path) if ref_path else ""
     if ref and os.path.exists(ref):
         before = set(bpy.context.scene.objects)
@@ -1110,10 +1513,14 @@ def render_sheet(b, kind, faction, out_qc, result, metrics, ref_path, soft, size
     tags.append(shot4["tag"] if ref_shown else "4 并排对照（缺基准件）")
 
     m = metrics
-    hud = "%s | Tris %d/%d | %.2f×%.2f×%.2fm | Team %.1f%% | Bones %d | Anims %d" % (
-        os.path.basename(b.source), m["tris"], m["budget"],
+    if m.get("budget") is None:
+        tri_hud = "Tris %d (info)" % m["tris"]
+    else:
+        tri_hud = "Tris %d/%d" % (m["tris"], m["budget"])
+    hud = "%s | %s | %.2f×%.2f×%.2fm | Team %.1f%% | Bones %d | Anims %d" % (
+        os.path.basename(b.source), tri_hud,
         m["size"][0], m["size"][1], m["size"][2], m["team_pct"], m["bones"], m["anims"])
-    if soft:
+    if soft and m.get("budget") is not None:
         hud += " | SOFT"
     ok = result == "PASS"
     pal = ws.faction_palette(faction)
@@ -1126,6 +1533,25 @@ def render_sheet(b, kind, faction, out_qc, result, metrics, ref_path, soft, size
         "ok_color": "#3FA35C", "fail_color": "#C8433B",
     })
     return out_qc
+
+
+def check_delivery_name(glb_path, kind):
+    """ART_04 正式命名门禁：<建筑名>/<建筑名>.glb，禁止历史后缀。"""
+    if kind not in BUILDING_KINDS:
+        return None
+    p = Path(glb_path)
+    stem, parent = p.stem, p.parent.name
+    bad_tokens = ("_手游_", "_低模", "_桌面", "_展示", "_图标", "_LOD", "_R1", "_R2", "_R3",
+                  "_最终版", "星", "_最终", "_final", "_old", "_bak")
+    probs = []
+    if stem != parent:
+        probs.append("文件名 %s 与目录名 %s 不一致（正式名必须=<建筑名>.glb）" % (p.name, parent))
+    for tok in bad_tokens:
+        if tok.lower() in stem.lower():
+            probs.append("文件名含历史后缀 %s" % tok)
+    if probs:
+        return Check("DELIVERY_NAME", "FAIL", "；".join(probs), {"stem": stem, "parent": parent})
+    return Check("DELIVERY_NAME", "PASS", "正式命名 %s/%s" % (parent, p.name), {"stem": stem, "parent": parent})
 
 
 # ------------------------------------------------------------------ 主流程
@@ -1180,11 +1606,18 @@ def run(glb, kind, out_qc, report_json, soft=False, ref=None, strict=False,
         check_material(b, kind, soft, strict, inject),
         check_rig(b, kind, soft),
         check_junk(b, glb),
-        check_style(b),
+        check_style(b, glb, kind=kind, cat=cat),
     ]
     # 原版 6 项保持在前（metrics 按下标取），本任务的精确类别检查追加在后
     if cat:
         checks.append(check_spec(b, cat))
+    cdel = check_delivery_name(glb, kind)
+    if cdel is not None:
+        checks.append(cdel)
+    # ★ ART_03：建筑 NORMAL 属性（GLB 文件层 + 回读平面角法线）
+    cnorm = check_normal_attribute(b, glb, kind)
+    if cnorm is not None:
+        checks.append(cnorm)
     # ★ Batch 2.3：史莱姆的三槽 / 3 骨 / 5 动作 / idle 中立 / 透明材质 GLB 真值
     if cat == "slime_mc":
         checks.append(check_slime_contract(b, glb))
@@ -1231,8 +1664,11 @@ def run(glb, kind, out_qc, report_json, soft=False, ref=None, strict=False,
             pb.matrix_basis = _M.Identity(4)
         bpy.context.view_layer.update()
     fc = footprint_center(b, 1.0 if kind in ("tower", "building") else 0.08)
+    tri_n = tri_count(b)
+    tri_cap = tri_budget(kind)
     metrics = {
-        "tris": tri_count(b), "budget": BUDGETS.get(kind, BUDGETS["unit"]),
+        "tris": tri_n, "budget": tri_cap,
+        "tri_policy": "informational" if tri_cap is None else "hard_cap",
         "size": [round(size.x, 3), round(size.y, 3), round(size.z, 3)],
         "min_z": round(b.mn.z, 4),
         "center_foot": [round(fc.x, 3), round(fc.y, 3)],
@@ -1286,13 +1722,90 @@ def self_test() -> int:
 
     这就是"反着验"落到代码里的样子 —— 门禁改坏了，这里立刻红。
     """
+    def mini_glb(with_normal=True, count=3, comp=5126, typ="VEC3",
+                 vecs=None, n_count=None):
+        """最小 GLB JSON+BIN，供 NORMAL_ATTRIBUTE 纯函数自检。"""
+        if vecs is None:
+            vecs = [(0.0, 0.0, 1.0)] * count
+        raw = b"".join(struct.pack("<3f", *v) for v in vecs)
+        pos_raw = b"".join(struct.pack("<3f", float(i), 0.0, 0.0)
+                           for i in range(count))
+        bin_data = pos_raw + raw
+        attrs = {"POSITION": 0}
+        accs = [{"bufferView": 0, "componentType": 5126,
+                 "count": count, "type": "VEC3"}]
+        bvs = [{"buffer": 0, "byteOffset": 0, "byteLength": len(pos_raw)}]
+        if with_normal:
+            attrs["NORMAL"] = 1
+            bvs.append({"buffer": 0, "byteOffset": len(pos_raw),
+                        "byteLength": len(raw)})
+            accs.append({"bufferView": 1, "componentType": comp,
+                         "count": count if n_count is None else n_count,
+                         "type": typ})
+        j = {"asset": {"version": "2.0"},
+             "meshes": [{"name": "mini",
+                         "primitives": [{"attributes": attrs}]}],
+             "accessors": accs, "bufferViews": bvs}
+        return j, bin_data
+
+    pol_ok = json.dumps({"schema": "WAR_ISLAND_ART_03",
+                         "subdivision_used": False, "subdivision_level": 0,
+                         "normals_exported": True})
+    pol_sub = json.dumps({"schema": "WAR_ISLAND_ART_03",
+                          "subdivision_used": True, "subdivision_level": 1,
+                          "normals_exported": True})
+    pol_lvl = json.dumps({"schema": "WAR_ISLAND_ART_03",
+                          "subdivision_used": False, "subdivision_level": 1,
+                          "normals_exported": True})
+    pol_nrm = json.dumps({"schema": "WAR_ISLAND_ART_03",
+                          "subdivision_used": False, "subdivision_level": 0,
+                          "normals_exported": False})
+    pol_a4_ok = json.dumps({"schema": "WAR_ISLAND_ART_04",
+                            "delivery_standard": "BUILDING_DELIVERY_V2.2",
+                            "subdivision_used": False, "subdivision_level": 0,
+                            "normals_exported": True, "ground_platform": False})
+    pol_a4_platform = json.dumps({"schema": "WAR_ISLAND_ART_04",
+                                  "delivery_standard": "BUILDING_DELIVERY_V2.2",
+                                  "subdivision_used": False, "subdivision_level": 0,
+                                  "normals_exported": True, "ground_platform": True})
+    pol_a4_std = json.dumps({"schema": "WAR_ISLAND_ART_04",
+                             "subdivision_used": False, "subdivision_level": 0,
+                             "normals_exported": True, "ground_platform": False})
+
     cases = [
-        # (说明, 实际值, 期望 ok, 判定函数)
+        # (说明, 实际值, 期望)
         ("tri 3356/unit 过", eval_tri(3356, "unit", False)[0], True),
-        ("tri 17440/building 默认判死", eval_tri(17440, "building", False)[0], False),
-        ("tri 17440/building --soft 宽限", eval_tri(17440, "building", True)[0], True),
+        ("tri 17440/building → PASS(informational)", eval_tri(17440, "building", False)[1], "PASS"),
+        ("tri 17440/building 无上限", tri_budget("building"), None),
+        ("tri 50000/building → PASS(informational)", eval_tri(50000, "building", False)[1], "PASS"),
+        ("tri 50000/building ok", eval_tri(50000, "building", False)[0], True),
+        ("tri 17440/building_new → PASS", eval_tri(17440, "building_new", False)[0], True),
+        ("tri 17440/unit 判死", eval_tri(17440, "unit", False)[0], False),
         ("tri 17440/unit --soft 不宽限", eval_tri(17440, "unit", True)[0], False),
+        ("tri 5000/tower 判死", eval_tri(5000, "tower", False)[0], False),
+        ("tri 5000/tower --soft 宽限 WARN", eval_tri(5000, "tower", True)[1], "WARN"),
         ("tri 17440/slime 判死", eval_tri(17440, "slime", False)[0], False),
+
+        ("策略 合法/building_new → PASS", eval_building_policy(pol_ok, True)[0], "PASS"),
+        ("策略 subdivision_used=true → FAIL", eval_building_policy(pol_sub, True)[0], "FAIL"),
+        ("策略 subdivision_level=1 → FAIL", eval_building_policy(pol_lvl, False)[0], "FAIL"),
+        ("策略 normals_exported=false → FAIL", eval_building_policy(pol_nrm, True)[0], "FAIL"),
+        ("策略 缺失/building_new → FAIL", eval_building_policy(None, True)[0], "FAIL"),
+        ("策略 缺失/旧 building → SKIP", eval_building_policy(None, False)[0], "SKIP"),
+        ("策略 非法 JSON → FAIL", eval_building_policy("{bad", True)[0], "FAIL"),
+        ("策略 ART_04 合法 → PASS", eval_building_policy(pol_a4_ok, True)[0], "PASS"),
+        ("策略 ART_04 ground_platform=true → FAIL", eval_building_policy(pol_a4_platform, True)[0], "FAIL"),
+        ("策略 ART_04 缺 delivery_standard → FAIL", eval_building_policy(pol_a4_std, True)[0], "FAIL"),
+        ("命名 骑士营/骑士营.glb → PASS", check_delivery_name("x/骑士营/骑士营.glb", "building_new").status, "PASS"),
+        ("命名 骑士营/骑士营_手游_近.glb → FAIL", check_delivery_name("x/骑士营/骑士营_手游_近.glb", "building_new").status, "FAIL"),
+
+        ("NORMAL 齐全且单位 → PASS", eval_normals_payload(*mini_glb())[0], True),
+        ("NORMAL 缺失 → FAIL", eval_normals_payload(*mini_glb(with_normal=False))[0], False),
+        ("NORMAL count≠POSITION → FAIL", eval_normals_payload(*mini_glb(n_count=2))[0], False),
+        ("NORMAL 非 VEC3 → FAIL", eval_normals_payload(*mini_glb(typ="VEC2"))[0], False),
+        ("NORMAL 非 FLOAT → FAIL", eval_normals_payload(*mini_glb(comp=5123))[0], False),
+        ("NORMAL 零向量 → FAIL", eval_normals_payload(*mini_glb(vecs=[(0.0, 0.0, 0.0)] * 3))[0], False),
+        ("NORMAL NaN → FAIL", eval_normals_payload(*mini_glb(vecs=[(float("nan"), 0.0, 1.0)] * 3))[0], False),
 
         ("落地 0.0014/unit 过", eval_origin(0.0014, 0.024, 0.151, "unit")[0], True),
         ("落地 +0.05/unit 飘 → 判死", eval_origin(0.05, 0.0, 0.0, "unit")[0], False),
@@ -1302,6 +1815,8 @@ def self_test() -> int:
         ("落地 0.000/building 齐平过", eval_origin(0.0, -3.7, 4.8, "building")[0], True),
         ("落地 -0.05/building 裙边过", eval_origin(-0.05, 0.0, 0.0, "building")[0], True),
         ("落地 +0.05/building 飘 → 判死", eval_origin(0.05, 0.0, 0.0, "building")[0], False),
+        ("落地 0.000/building_new 齐平过（不按单兵中心）", eval_origin(0.0, 4.9, 0.5, "building_new")[0], True),
+        ("落地 +0.05/building_new 飘 → 判死", eval_origin(0.05, 0.0, 0.0, "building_new")[0], False),
 
         ("队伍色 0.02/unit → 判死", eval_team_area(0.02, "unit")[0], False),
         ("队伍色 0.169/unit 过", eval_team_area(0.169, "unit")[0], True),

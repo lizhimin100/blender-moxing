@@ -3,301 +3,221 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>建筑预览 · 铁誓军团</title>
+<title>联盟建筑预览 · 战争原岛 ART_04</title>
 <style>
-  :root { --bg:#0f1115; --panel:#15181f; --line:#262b36; --txt:#e8eaef; --dim:#8b93a3; --accent:#c9a227; }
+  :root { --bg:#0f1218; --panel:#151a22; --panel2:#1c232e; --line:#283140; --txt:#e9e6dd; --dim:#98a1b0; --gold:#d9a441; --gold-l:#f0d492; --blue:#3a6ccd; }
   * { box-sizing: border-box; }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--txt); overflow:hidden;
-    font:13px/1.6 "Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif; }
-  #view { position:fixed; inset:0; }
-  #bar { position:fixed; left:16px; top:16px; z-index:5; background:rgba(21,24,31,.92);
-    border:1px solid var(--line); border-radius:8px; padding:10px 12px; backdrop-filter:blur(6px); }
-  #bar h1 { margin:0 0 8px; font-size:12px; letter-spacing:.12em; color:var(--accent); font-weight:600; }
-  .row { display:flex; gap:6px; margin-bottom:6px; }
-  .row:last-child { margin-bottom:0; }
-  button { background:#1b1f28; color:var(--txt); border:1px solid var(--line); border-radius:5px;
-    padding:6px 10px; font:inherit; font-size:12px; cursor:pointer; }
-  button:hover { border-color:#3b4457; background:#1f2431; }
-  button.on { border-color:var(--accent); background:#221f14; color:#f0d98a; }
-  #hud { position:fixed; left:16px; bottom:16px; z-index:5; color:var(--dim); font-size:11px;
-    font-family:ui-monospace,Consolas,monospace; background:rgba(21,24,31,.85);
-    border:1px solid var(--line); border-radius:6px; padding:6px 9px; white-space:pre; }
-  #tip { position:fixed; right:16px; bottom:16px; z-index:5; color:var(--dim); font-size:11px; }
+    font:13px/1.55 "Microsoft YaHei","PingFang SC",system-ui,sans-serif; }
+  #app { display:flex; height:100%; }
+  aside { width:310px; min-width:310px; background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; }
+  .brand { padding:16px 16px 12px; border-bottom:1px solid var(--line); }
+  .brand h1 { margin:0; font-size:15px; letter-spacing:.1em; color:var(--gold-l); }
+  .brand p { margin:5px 0 0; font-size:11px; color:var(--dim); line-height:1.7; }
+  .scroll { overflow-y:auto; flex:1; padding:10px 10px 20px; }
+  .scroll::-webkit-scrollbar { width:8px; }
+  .scroll::-webkit-scrollbar-thumb { background:#2c3646; border-radius:4px; }
+  .group-title { font-size:10px; letter-spacing:.16em; color:var(--dim); padding:10px 6px 6px; text-transform:uppercase; }
+  .mods { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+  .mod { display:flex; align-items:center; gap:8px; background:var(--panel2); border:1px solid var(--line); border-radius:8px;
+    padding:6px 7px; cursor:pointer; text-align:left; color:var(--txt); transition:.12s; }
+  .mod:hover { border-color:#42506a; background:#222b38; }
+  .mod.on { border-color:var(--gold); background:#241f14; box-shadow:inset 0 0 0 1px #3b3114; }
+  .mod img { width:38px; height:38px; object-fit:contain; flex:0 0 38px; filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+  .mod b { display:block; font-size:12px; font-weight:600; line-height:1.25; }
+  .mod span { display:block; font-size:9.5px; color:var(--dim); margin-top:2px; }
+  main { flex:1; position:relative; min-width:0; }
+  #view { position:absolute; inset:0; }
+  #hud { position:absolute; left:18px; top:16px; z-index:4; pointer-events:none; background:rgba(15,18,24,.72);
+    border:1px solid rgba(217,164,65,.25); border-radius:10px; padding:10px 14px; backdrop-filter:blur(8px); }
+  #hud h2 { margin:0; font-size:19px; letter-spacing:.04em; }
+  #hud p { margin:4px 0 0; font-size:11.5px; color:var(--dim); font-family:ui-monospace,Consolas,monospace; white-space:pre-line; }
+  #tools { position:absolute; right:16px; top:16px; z-index:4; display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; max-width:520px; }
+  #tools button { background:rgba(24,30,40,.9); color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:7px 10px; font:inherit; font-size:12px; cursor:pointer; }
+  #tools button:hover { border-color:#4a5a74; }
+  #tools button.on { border-color:var(--gold); background:#241f14; color:var(--gold-l); }
+  .swatches { display:flex; gap:6px; align-items:center; background:rgba(24,30,40,.9); border:1px solid var(--line); border-radius:6px; padding:4px 7px; }
+  .sw { width:20px; height:20px; border-radius:50%; border:2px solid transparent; cursor:pointer; }
+  .sw.on { border-color:#fff; }
+  #note { position:absolute; left:18px; bottom:14px; z-index:4; color:var(--dim); font-size:11.5px; background:rgba(15,18,24,.72);
+    border:1px solid var(--line); border-radius:8px; padding:7px 11px; max-width:min(760px, 70vw); }
+  #note code { color:var(--gold-l); }
+  .loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--dim); font-size:13px; letter-spacing:.08em; z-index:3; pointer-events:none; }
 </style>
 </head>
 <body>
-<div id="view"></div>
-
-<div id="bar">
-  <h1>建筑预览</h1>
-  <div class="row" id="bs">
-    <button data-m="bs_low" class="on">铁匠铺 · 手游近</button>
-    <button data-m="bs_mid">手游中</button>
-    <button data-m="bs_far">手游远</button>
-    <button data-m="bs_hi">细分</button>
-  </div>
-  <div class="row" id="br">
-    <button data-m="br_low">兵营 · 低模</button>
-    <button data-m="br_hi">兵营 · 细分</button>
-  </div>
-  <div class="row" id="th">
-    <button data-m="th_low">城镇大厅 · 手游近</button>
-    <button data-m="th_mid">手游中</button>
-    <button data-m="th_far">手游远</button>
-    <button data-m="th_hi">细分</button>
-  </div>
-  <div class="row" id="wt">
-    <button data-m="wt_low">哨塔 · 手游近</button>
-    <button data-m="wt_mid">手游中</button>
-    <button data-m="wt_far">手游远</button>
-    <button data-m="wt_hi">细分</button>
-  </div>
-  <div class="row" id="at">
-    <button data-m="at_low">箭塔 · 手游近</button>
-    <button data-m="at_mid">手游中</button>
-    <button data-m="at_far">手游远</button>
-    <button data-m="at_hi">细分</button>
-    <button data-m="at_lo">低模</button>
-  </div>
-  <div class="row" id="fm">
-    <button data-m="fm_low">农场 · 手游近</button>
-    <button data-m="fm_mid">手游中</button>
-    <button data-m="fm_far">手游远</button>
-    <button data-m="fm_hi">细分</button>
-  </div>
-  <div class="row" id="lm">
-    <button data-m="lm_low">伐木场 · 手游近</button>
-    <button data-m="lm_mid">手游中</button>
-    <button data-m="lm_far">手游远</button>
-    <button data-m="lm_hi">细分</button>
-  </div>
-  <div class="row" id="ms">
-    <button data-m="ms_low">神秘圣地 · 手游近</button>
-    <button data-m="ms_mid">手游中</button>
-    <button data-m="ms_far">手游远</button>
-    <button data-m="ms_hi">细分</button>
-    <button data-m="ms_lo">低模</button>
-   </div>
-  <div class="row" id="sw">
-    <button data-m="sw_low">蒸汽车坊 · 手游近</button>
-    <button data-m="sw_mid">手游中</button>
-    <button data-m="sw_far">手游远</button>
-    <button data-m="sw_hi">细分</button>
-    <button data-m="sw_lo">低模</button>
-  </div>
-  <div class="row">
-    <button data-m="th_up1">城镇大厅 · 升级1</button>
-  </div>
-  <div class="row">
-    <button data-m="th_up2">城镇大厅 · 升级2</button>
-  </div>
-  <div class="row">
-    <button data-m="th_train">城镇大厅 · 训练</button>
-  </div>
-  <div class="row">
-    <button data-m="wt_up">哨塔 · 升级</button>
-  </div>
-  <div class="row">
-    <button data-m="br_train">兵营 · 训练</button>
-  </div>
-  <div class="row">
-    <button data-m="lm_res">伐木场 · 科研</button>
-  </div>
-  <div class="row">
-    <button data-m="bs_res">铁匠铺 · 科研</button>
-  </div>
-  <div class="row">
-    <button data-m="ms_train">神秘圣地 · 训练</button>
-  </div>
-  <div class="row">
-    <button data-m="sw_train">蒸汽车坊 · 训练</button>
-  </div>
-  <div class="row">
-    <button data-m="tn1">初级帐篷</button>
-    <button data-m="tn1_up">初级帐篷 · 升级</button>
-  </div>
-  <div class="row">
-    <button data-m="tn2">中等帐篷</button>
-    <button data-m="tn2_up">中等帐篷 · 升级</button>
-  </div>
-  <div class="row">
-    <button data-m="tn3">豪华帐篷</button>
-  </div>
-  <div class="row">
-    <button data-m="kh_mid">二本大厅 · 手游近</button>
-    <button data-m="kh_low">二本大厅 · 低模</button>
-    <button data-m="kh_hi">二本大厅 · 细分</button>
-  </div>
-  <div class="row">
-    <button id="wire">线框</button>
-    <button id="spin">自动旋转</button>
-    <button id="reset">复位视角</button>
-  </div>
+<div id="app">
+  <aside>
+    <div class="brand">
+      <h1>联盟建筑预览 · ART_04</h1>
+      <p>交付标准 BUILDING_DELIVERY_V2.2<br>一座建筑 = 一个正式 GLB + 一张 256 透明图标</p>
+    </div>
+    <div class="scroll" id="list"></div>
+  </aside>
+  <main>
+    <div id="view"></div>
+    <div id="hud"><h2>载入中…</h2><p></p></div>
+    <div id="tools">
+      <div class="swatches" id="teams" title="阵营色切换"></div>
+      <button id="spin">自动旋转</button>
+      <button id="wire">线框</button>
+      <button id="gridBtn" class="on">地面网格</button>
+      <button id="reset">复位视角</button>
+    </div>
+    <div class="loading" id="loading">载入模型…</div>
+    <div id="note">左键旋转 · 右键平移 · 滚轮缩放 · 读取 <code>建筑/联盟/&lt;建筑名&gt;/&lt;建筑名&gt;.glb</code>（与正式交付同一文件）。必须通过 HTTP 打开，不能双击 <code>file://</code>。</div>
+  </main>
 </div>
-
-<div id="hud">载入中…</div>
-<div id="tip">左键旋转 · 右键平移 · 滚轮缩放</div>
 
 <script type="importmap">
 { "imports": {
-    "three": "./preview/vendor/three.module.js",
-    "three/addons/": "./preview/vendor/"
+    "three": "./预览/vendor/three.module.js",
+    "three/addons/": "./预览/vendor/"
 } }
 </script>
 <script type="module">
 import * as THREE from 'three';
-import { GLTFLoader } from './preview/vendor/GLTFLoader.js';
-import { OrbitControls } from './preview/vendor/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/OrbitControls.js';
 
-const MODELS = {
-  bs_low: { file: 'assets/建筑/联盟/铁匠铺/铁匠铺_手游_近.glb', name: '铁匠铺', kind: '手游近景' },
-  bs_mid: { file: 'assets/建筑/联盟/铁匠铺/铁匠铺_手游_中.glb', name: '铁匠铺', kind: '手游中景' },
-  bs_far: { file: 'assets/建筑/联盟/铁匠铺/铁匠铺_手游_远.glb', name: '铁匠铺', kind: '手游远景' },
-  bs_hi:  { file: 'assets/建筑/联盟/铁匠铺/铁匠铺.glb',         name: '铁匠铺', kind: '细分' },
-  br_low: { file: 'assets/建筑/联盟/兵营/兵营_低模.glb',      name: '兵营',   kind: '低模' },
-  br_hi:  { file: 'assets/建筑/联盟/兵营/兵营.glb',          name: '兵营',   kind: '细分' },
-  th_low: { file: 'assets/建筑/联盟/城镇大厅/城镇大厅_手游_近.glb', name: '城镇大厅', kind: '手游近景' },
-  th_mid: { file: 'assets/建筑/联盟/城镇大厅/城镇大厅_手游_中.glb', name: '城镇大厅', kind: '手游中景' },
-  th_far: { file: 'assets/建筑/联盟/城镇大厅/城镇大厅_手游_远.glb', name: '城镇大厅', kind: '手游远景' },
-  th_hi:  { file: 'assets/建筑/联盟/城镇大厅/城镇大厅.glb',        name: '城镇大厅', kind: '细分' },
-  wt_low: { file: 'assets/建筑/联盟/哨塔/哨塔_手游_近.glb', name: '哨塔', kind: '手游近景' },
-  wt_mid: { file: 'assets/建筑/联盟/哨塔/哨塔_手游_中.glb', name: '哨塔', kind: '手游中景' },
-  wt_far: { file: 'assets/建筑/联盟/哨塔/哨塔_手游_远.glb', name: '哨塔', kind: '手游远景' },
-  wt_hi:  { file: 'assets/建筑/联盟/哨塔/哨塔.glb',        name: '哨塔', kind: '细分' },
-  at_low: { file: 'assets/建筑/联盟/箭塔/箭塔_手游_近.glb', name: '箭塔', kind: '手游近景' },
-  at_mid: { file: 'assets/建筑/联盟/箭塔/箭塔_手游_中.glb', name: '箭塔', kind: '手游中景' },
-  at_far: { file: 'assets/建筑/联盟/箭塔/箭塔_手游_远.glb', name: '箭塔', kind: '手游远景' },
-  at_hi:  { file: 'assets/建筑/联盟/箭塔/箭塔.glb',        name: '箭塔', kind: '细分' },
-  at_lo:  { file: 'assets/建筑/联盟/箭塔/箭塔_低模.glb',    name: '箭塔', kind: '低模' },
-  fm_low: { file: 'assets/建筑/联盟/农场/农场_手游_近.glb', name: '农场', kind: '手游近景' },
-  fm_mid: { file: 'assets/建筑/联盟/农场/农场_手游_中.glb', name: '农场', kind: '手游中景' },
-  fm_far: { file: 'assets/建筑/联盟/农场/农场_手游_远.glb', name: '农场', kind: '手游远景' },
-  fm_hi:  { file: 'assets/建筑/联盟/农场/农场.glb',        name: '农场', kind: '细分' },
-  lm_low: { file: 'assets/建筑/联盟/伐木场/伐木场_手游_近.glb', name: '伐木场', kind: '手游近景' },
-  lm_mid: { file: 'assets/建筑/联盟/伐木场/伐木场_手游_中.glb', name: '伐木场', kind: '手游中景' },
-  lm_far: { file: 'assets/建筑/联盟/伐木场/伐木场_手游_远.glb', name: '伐木场', kind: '手游远景' },
-  lm_hi:  { file: 'assets/建筑/联盟/伐木场/伐木场.glb',        name: '伐木场', kind: '细分' },
-  lm_lo:  { file: 'assets/建筑/联盟/伐木场/伐木场_低模.glb',    name: '伐木场', kind: '低模' },
-  ms_low: { file: 'assets/建筑/联盟/神秘圣地/神秘圣地_手游_近.glb', name: '神秘圣地', kind: '手游近景' },
-  ms_mid: { file: 'assets/建筑/联盟/神秘圣地/神秘圣地_手游_中.glb', name: '神秘圣地', kind: '手游中景' },
-  ms_far: { file: 'assets/建筑/联盟/神秘圣地/神秘圣地_手游_远.glb', name: '神秘圣地', kind: '手游远景' },
-  ms_hi:  { file: 'assets/建筑/联盟/神秘圣地/神秘圣地.glb',        name: '神秘圣地', kind: '细分' },
-  ms_lo:  { file: 'assets/建筑/联盟/神秘圣地/神秘圣地_低模.glb',    name: '神秘圣地', kind: '低模' },
-  sw_low: { file: 'assets/建筑/联盟/蒸汽车坊/蒸汽车坊_手游_近.glb', name: '蒸汽车坊', kind: '手游近景' },
-  sw_mid: { file: 'assets/建筑/联盟/蒸汽车坊/蒸汽车坊_手游_中.glb', name: '蒸汽车坊', kind: '手游中景' },
-  sw_far: { file: 'assets/建筑/联盟/蒸汽车坊/蒸汽车坊_手游_远.glb', name: '蒸汽车坊', kind: '手游远景' },
-  sw_hi:  { file: 'assets/建筑/联盟/蒸汽车坊/蒸汽车坊.glb',        name: '蒸汽车坊', kind: '细分' },
-  sw_lo:  { file: 'assets/建筑/联盟/蒸汽车坊/蒸汽车坊_低模.glb',    name: '蒸汽车坊', kind: '低模' },
-  fs_low: { file: 'assets/建筑/失落帝国/折壳入口/折壳入口_手游_近.glb', name: '折壳入口', kind: '手游近景' },
-  fs_mid: { file: 'assets/建筑/失落帝国/折壳入口/折壳入口_手游_中.glb', name: '折壳入口', kind: '手游中景' },
-  fs_far: { file: 'assets/建筑/失落帝国/折壳入口/折壳入口_手游_远.glb', name: '折壳入口', kind: '手游远景' },
-  fs_hi:  { file: 'assets/建筑/失落帝国/折壳入口/折壳入口.glb',        name: '折壳入口', kind: '细分' },
-  fs_lo:  { file: 'assets/建筑/失落帝国/折壳入口/折壳入口_低模.glb',    name: '折壳入口', kind: '低模' },
-  th_up1: { file: 'assets/建筑/联盟/城镇大厅/城镇大厅_升级1.glb', name: '城镇大厅_升级1', kind: '升级态 · 一本→二本' },
-  th_up2: { file: 'assets/建筑/联盟/城镇大厅/城镇大厅_升级2.glb', name: '城镇大厅_升级2', kind: '升级态 · 二本→三本' },
-  th_train: { file: 'assets/建筑/联盟/城镇大厅/城镇大厅_训练.glb', name: '城镇大厅_训练', kind: '训练态 · 门开' },
-  wt_up: { file: 'assets/建筑/联盟/哨塔/哨塔_升级.glb', name: '哨塔_升级', kind: '升级态 · 通用' },
-  br_train: { file: 'assets/建筑/联盟/兵营/兵营_训练.glb', name: '兵营_训练', kind: '训练态 · 武器架点亮' },
-  lm_res: { file: 'assets/建筑/联盟/伐木场/伐木场_科研.glb', name: '伐木场_科研', kind: '科研态 · research clip' },
-  bs_res: { file: 'assets/建筑/联盟/铁匠铺/铁匠铺_科研.glb', name: '铁匠铺_科研', kind: '科研态 · research clip' },
-  ms_train: { file: 'assets/建筑/联盟/神秘圣地/神秘圣地_训练.glb', name: '神秘圣地_训练', kind: '训练态 · 门前光' },
-  sw_train: { file: 'assets/建筑/联盟/蒸汽车坊/蒸汽车坊_训练.glb', name: '蒸汽车坊_训练', kind: '训练态 · 门开' },
-  tn1: { file: 'assets/建筑/联盟/初级帐篷/初级帐篷.glb', name: '初级帐篷', kind: '一级 · 单杆单布' },
-  tn1_up: { file: 'assets/建筑/联盟/初级帐篷/初级帐篷_升级.glb', name: '初级帐篷_升级', kind: '升级态' },
-  tn2: { file: 'assets/建筑/联盟/中等帐篷/中等帐篷.glb', name: '中等帐篷', kind: '二级 · 脊帐双层' },
-  tn2_up: { file: 'assets/建筑/联盟/中等帐篷/中等帐篷_升级.glb', name: '中等帐篷_升级', kind: '升级态' },
-  tn3: { file: 'assets/建筑/联盟/豪华帐篷/豪华帐篷.glb', name: '豪华帐篷', kind: '三级 · 四柱三层' },
-  kh_mid: { file: 'assets/建筑/联盟/城镇大厅二本/城镇大厅二本_手游_近.glb', name: '城镇大厅二本', kind: '手游近景' },
-  kh_low: { file: 'assets/建筑/联盟/城镇大厅二本/城镇大厅二本_低模.glb', name: '城镇大厅二本', kind: '低模' },
-  kh_hi: { file: 'assets/建筑/联盟/城镇大厅二本/城镇大厅二本.glb', name: '城镇大厅二本', kind: '细分' },
-};
+const NEW4 = ['骑士营', '民兵营', '靶场', '礼拜堂'];
+const ALL = ['兵营', '农场', '哨塔', '伐木场', '铁匠铺', '靶场', '民兵营', '骑士营', '礼拜堂',
+  '城镇大厅', '驻军堡', '神秘圣地', '箭塔', '蒸汽车坊', '初级帐篷', '中等帐篷', '豪华帐篷', '酒馆内部'];
+const PATH = (n) => `建筑/联盟/${n}/${n}.glb`;
+const ICON = (n) => `建筑/联盟/${n}/${n}.png`;
 
-const hudEl = document.getElementById('hud');
-function fatal(msg) {
-  hudEl.textContent = '⚠ ' + msg;
-  hudEl.style.color = '#ff9c8a';
-}
-addEventListener('error', (e) => fatal(e.message || '脚本错误'));
-addEventListener('unhandledrejection', (e) => fatal((e.reason && e.reason.message) || 'Promise 拒绝'));
+const view = document.getElementById('view');
+const hud = document.getElementById('hud');
+const loading = document.getElementById('loading');
+const listEl = document.getElementById('list');
 
-const Q = new URLSearchParams(location.search);
-let current = MODELS[Q.get('m')] ? Q.get('m') : 'bs_low';
-
-// ---------- 渲染器 ----------
-const host = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
+renderer.setSize(view.clientWidth, view.clientHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.06;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-host.appendChild(renderer.domElement);
+view.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#10131a');
-scene.fog = new THREE.Fog('#10131a', 46, 96);
+scene.background = new THREE.Color('#11161e');
+scene.fog = new THREE.Fog('#11161e', 70, 160);
 
-const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 400);
-camera.position.set(14, 12, 18);
+const camera = new THREE.PerspectiveCamera(38, view.clientWidth / view.clientHeight, 0.05, 600);
+camera.position.set(18, 16, 22);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-controls.dampingFactor = 0.06;
-controls.maxPolarAngle = Math.PI * 0.495;
-controls.minDistance = 3;
-controls.maxDistance = 70;
+controls.dampingFactor = 0.07;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.minDistance = 2;
+controls.maxDistance = 140;
 
-// ---------- 灯光（与出图脚本同一思路：暖主光 + 冷补光 + 半球环境）----------
-scene.add(new THREE.HemisphereLight('#a9c0e0', '#4a4033', 1.0));
-const key = new THREE.DirectionalLight('#fff2dc', 2.6);
-key.position.set(-16, 24, -16);
+scene.add(new THREE.HemisphereLight('#c4d4ea', '#4c4538', 1.15));
+const key = new THREE.DirectionalLight('#fff0d8', 2.6);
+key.position.set(20, 30, 24);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
-const sc = 16;
-Object.assign(key.shadow.camera, { left: -sc, right: sc, top: sc, bottom: -sc, near: 1, far: 90 });
-key.shadow.camera.updateProjectionMatrix();
 key.shadow.bias = -0.0006;
+const d = 42;
+Object.assign(key.shadow.camera, { left: -d, right: d, top: d, bottom: -d, near: 1, far: 140 });
+key.shadow.camera.updateProjectionMatrix();
 scene.add(key);
-const fill = new THREE.DirectionalLight('#9fb8ff', 0.75);
-fill.position.set(18, 10, 14);
+const fill = new THREE.DirectionalLight('#9db8ff', 0.75);
+fill.position.set(-24, 12, 10);
 scene.add(fill);
-const rim = new THREE.DirectionalLight('#ffd9a8', 0.5);
-rim.position.set(4, 7, 20);
+const rim = new THREE.DirectionalLight('#ffe0b0', 0.55);
+rim.position.set(4, 14, -26);
 scene.add(rim);
 
-// ---------- 地面 ----------
 const ground = new THREE.Mesh(
-  new THREE.CircleGeometry(60, 64),
-  new THREE.MeshStandardMaterial({ color: '#3b4034', roughness: 1, metalness: 0 })
+  new THREE.CircleGeometry(110, 72),
+  new THREE.MeshStandardMaterial({ color: '#4f5c46', roughness: 1, metalness: 0 })
 );
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
-const grid = new THREE.GridHelper(60, 60, '#3a4352', '#2a3040');
-grid.position.y = 0.002;
+const grid = new THREE.GridHelper(160, 80, '#5a6672', '#3a4550');
+grid.position.y = 0.004;
 grid.material.transparent = true;
-grid.material.opacity = 0.35;
+grid.material.opacity = 0.34;
 scene.add(grid);
 
-// ---------- 载入 ----------
+// ---- 侧栏：18 座正式建筑 ----
+function addGroup(title, names) {
+  const h = document.createElement('div');
+  h.className = 'group-title';
+  h.textContent = title;
+  listEl.appendChild(h);
+  const wrap = document.createElement('div');
+  wrap.className = 'mods';
+  names.forEach((n) => {
+    const b = document.createElement('button');
+    b.className = 'mod';
+    b.dataset.name = n;
+    b.innerHTML = `<img src="${encodeURI(ICON(n))}" alt=""><div><b>${n}</b><span>${NEW4.includes(n) ? 'ART_04' : '既有 · 未改'}</span></div>`;
+    b.onclick = () => load(n);
+    wrap.appendChild(b);
+  });
+  listEl.appendChild(wrap);
+}
+addGroup('ART_04 修订', NEW4);
+addGroup('既有联盟建筑（14 座）', ALL.filter((n) => !NEW4.includes(n)));
+
 const loader = new GLTFLoader();
 let root = null;
-let box0 = new THREE.Box3();
-const hud = document.getElementById('hud');
-const wireBtns = document.getElementById('wire');
+let current = '骑士营';
+let spin = false;
 let wireOn = false;
+let teamMats = [];
+let teamTrimMats = [];
+const baseTeam = new THREE.Color('#2E5FB4');
+const baseTrim = new THREE.Color('#F1CD79');
+
+const TEAMS = [
+  ['联盟蓝', '#2E5FB4', '#F1CD79'],
+  ['赤焰红', '#B23A32', '#F0C46A'],
+  ['幽林绿', '#3F7F4E', '#D8C27A'],
+  ['暮光紫', '#6A4AA8', '#E3C06E'],
+  ['王室金', '#C7952F', '#F3E2B0'],
+];
+const teamsEl = document.getElementById('teams');
+TEAMS.forEach(([label, c1, c2], i) => {
+  const sw = document.createElement('div');
+  sw.className = 'sw' + (i === 0 ? ' on' : '');
+  sw.title = label;
+  sw.style.background = `linear-gradient(135deg, ${c1} 55%, ${c2} 55%)`;
+  sw.onclick = () => {
+    document.querySelectorAll('.sw').forEach((x) => x.classList.remove('on'));
+    sw.classList.add('on');
+    teamMats.forEach((m) => m.color.set(c1));
+    teamTrimMats.forEach((m) => m.color.set(c2));
+  };
+  teamsEl.appendChild(sw);
+});
+
+function disposeTree(obj) {
+  obj.traverse((o) => {
+    if (o.isMesh) {
+      o.geometry?.dispose?.();
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach((mm) => mm?.dispose?.());
+    }
+  });
+}
 
 function frame(obj) {
   const box = new THREE.Box3().setFromObject(obj);
   const size = box.getSize(new THREE.Vector3());
   const ctr = box.getCenter(new THREE.Vector3());
   const r = Math.max(size.x, size.y, size.z) * 0.5;
-  const dist = r / Math.tan((camera.fov * Math.PI) / 360) * 1.55;
+  const dist = (r / Math.tan((camera.fov * Math.PI) / 360)) * 1.48;
   controls.target.copy(ctr);
-  camera.position.set(ctr.x - dist * 0.62, ctr.y + dist * 0.55, ctr.z - dist * 0.72);
-  camera.near = Math.max(0.1, dist / 120);
-  camera.far = dist * 12;
+  camera.position.set(ctr.x + dist * 0.58, ctr.y + dist * 0.48, ctr.z + dist * 0.72);
+  camera.near = Math.max(0.05, dist / 160);
+  camera.far = Math.max(200, dist * 16);
   camera.updateProjectionMatrix();
   controls.update();
 }
@@ -313,75 +233,82 @@ function countTris(obj) {
   return Math.round(t);
 }
 
-async function load(key) {
-  if (!MODELS[key]) return;
-  current = key;
-  document.querySelectorAll('#bar button[data-m]').forEach((b) =>
-    b.classList.toggle('on', b.dataset.m === key)
-  );
-  const m = MODELS[key];
-  hud.textContent = `载入 ${m.name} · ${m.kind} …`;
+async function load(name) {
+  if (!ALL.includes(name)) name = '骑士营';
+  current = name;
+  document.querySelectorAll('.mod').forEach((b) => b.classList.toggle('on', b.dataset.name === name));
+  loading.style.display = 'flex';
+  loading.textContent = `载入 ${name}…`;
+  hud.querySelector('h2').textContent = name;
+  hud.querySelector('p').textContent = '读取正式 GLB…';
   if (root) { scene.remove(root); disposeTree(root); root = null; }
+  teamMats = []; teamTrimMats = [];
   try {
-    const gltf = await loader.loadAsync(encodeURI(m.file));
+    const gltf = await loader.loadAsync(encodeURI(PATH(name)));
     root = gltf.scene;
     root.traverse((o) => {
-      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach((m) => {
+        if (!m) return;
+        const nm = (m.name || '').toLowerCase();
+        if (nm === 'team') { m.color.copy(baseTeam); teamMats.push(m); }
+        else if (nm === 'team_trim') { m.color.copy(baseTrim); teamTrimMats.push(m); }
+      });
     });
     scene.add(root);
-    if (!box0.isEmpty() === false) box0 = new THREE.Box3().setFromObject(root);
     frame(root);
     const tris = countTris(root);
     const size = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
-    hud.textContent =
-      `${m.name} · ${m.kind}\n` +
-      `${tris.toLocaleString()} 三角面\n` +
-      `${size.x.toFixed(2)} × ${size.z.toFixed(2)} × ${size.y.toFixed(2)} m`;
-    history.replaceState(null, '', `?m=${key}`);
+    hud.querySelector('p').textContent =
+      `${NEW4.includes(name) ? 'ART_04 正式交付' : '既有资产 · 仅统一命名'}\n` +
+      `${tris.toLocaleString()} 三角面（信息性） · ${size.x.toFixed(2)} × ${size.z.toFixed(2)} × ${size.y.toFixed(2)} m\n` +
+      `源文件：${PATH(name)}`;
+    history.replaceState(null, '', `?b=${encodeURIComponent(name)}`);
   } catch (e) {
-    hud.textContent = '载入失败：' + (e?.message || e) + '\n（必须用 HTTP 打开，不能双击）';
-    console.error(e);
+    hud.querySelector('p').textContent = '载入失败：' + (e?.message || e);
+  } finally {
+    loading.style.display = 'none';
   }
 }
 
-function disposeTree(obj) {
-  obj.traverse((o) => {
-    if (o.isMesh) {
-      o.geometry?.dispose?.();
-      const mats = Array.isArray(o.material) ? o.material : [o.material];
-      mats.forEach((mm) => mm?.dispose?.());
-    }
-  });
-}
-
-document.querySelectorAll('#bar button[data-m]').forEach((b) => {
-  b.onclick = () => load(b.dataset.m);
-});
-wireBtns.onclick = () => {
-  wireOn = !wireOn;
-  wireBtns.classList.toggle('on', wireOn);
-  root?.traverse((o) => { if (o.isMesh && o.material) o.material.wireframe = wireOn; });
-};
-let spin = false;
 document.getElementById('spin').onclick = (e) => {
   spin = !spin;
   e.currentTarget.classList.toggle('on', spin);
 };
+document.getElementById('wire').onclick = (e) => {
+  wireOn = !wireOn;
+  e.currentTarget.classList.toggle('on', wireOn);
+  root?.traverse((o) => {
+    if (o.isMesh && o.material) {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach((m) => { if (m) m.wireframe = wireOn; });
+    }
+  });
+};
+document.getElementById('gridBtn').onclick = (e) => {
+  grid.visible = !grid.visible;
+  e.currentTarget.classList.toggle('on', grid.visible);
+};
 document.getElementById('reset').onclick = () => root && frame(root);
 
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
+  const w = view.clientWidth, h = view.clientHeight;
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+  renderer.setSize(w, h);
 });
 
 renderer.setAnimationLoop(() => {
-  if (spin && root) root.rotation.y += 0.004;
+  if (spin && root) root.rotation.y += 0.0045;
   controls.update();
   renderer.render(scene, camera);
 });
 
-load(current);
+const q = new URLSearchParams(location.search).get('b');
+load(q && ALL.includes(q) ? q : '骑士营');
 </script>
 </body>
 </html>
